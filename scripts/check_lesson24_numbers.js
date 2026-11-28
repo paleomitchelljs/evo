@@ -2,20 +2,21 @@
 /*
  * check_lesson24_numbers.js -- the checks for app/lessons/lesson24.html.
  *
- * Lesson 24, draft 4 (2026-11-27; draft 3 2026-11-10): a few named genes build a body. The
+ * Lesson 24, draft 4.1 (2026-11-28: no gates; draft 4 2026-11-27; draft 3 2026-11-10): a few named genes build a body. The
  * models run as they are watched, their parts go in one at a time, and a
  * stage ends on a short list of things to find, each noticed off the
  * running model (a find writes its bit 1; nothing writes a miss).
  * A one cell's Hes7; B a row of cells (Hes7, the tail adding cells, Fgf8
  * mRNA); C the whole body (Hoxc6, Hoxc10, Fgf10's Tbx5 site, Tbxt's
- * splicing; four animals to build, any three).
+ * splicing; four animals to build). Every stage opens with the name; the
+ * code is made again at each find.
  * What has to hold:
  *
  *   Flow. The page as a student meets it, through its own buttons and
  *      sliders: the parts go in one at a time; nothing is found before
  *      the part that makes it is in; each find is met by its intended
- *      change; a stage's finds open the next; three animals end the lesson
- *      and the fourth is still taken after; 12 bits, each written once.
+ *      change; the name opens every stage; the code is made at each find
+ *      and the closing banner waits for all 12; 12 bits, each written once.
  *   Finds. Off the engine, with no side effects: the opening settings
  *      meet none of the finds that ask for a change; each such find is
  *      met by one step the right way, from the start and mid-run, and
@@ -63,8 +64,11 @@ const until = (S, key, max) => { const per = S.K === "A" ? 4 : S.K === "C" ? 6 :
 
 const INNER = HEAD + `
 /* ================= the page as it opens ================= */
-check("the page opens locked, its clock stopped (?still=1)", ["A", "B", "C"].every(K => el("stage" + K).classList.contains("stage-locked")) && STILL && !TICKING && nFound() === 0 && bits() === "------------");
-el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
+/* every code the page makes: one at each find */
+let nFin = 0; { const f0 = Score.finish; Score.finish = function () { nFin++; return f0.apply(this, arguments); }; }
+const codeOut = () => !!el("score-final").querySelector(".score-final-card"), banner = () => el("done-banner").classList.contains("shown");
+check("the name opens every stage at once, its clock stopped (?still=1); no code before a find",
+      ["A", "B", "C"].every(K => Gates[K].open && !el("stage" + K).classList.contains("stage-locked") && !el("toc" + K).classList.contains("locked")) && STILL && !TICKING && nFound() === 0 && bits() === "------------" && !codeOut() && !banner());
 
 /* ================= flow: the page through its own controls ================= */
 {
@@ -76,15 +80,15 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   SA.step(4 * 590); const early = nFound(); const tp = until(SA, "Apulse", 400), per = cellPeriod(SA.S, 0);
   check("A parts: transcription alone, mRNA settles at " + m1.toFixed(1) + " (k hm / ln2 = " + (HX.k * 3 / Math.LN2).toFixed(1) + ") and no protein (" + Math.round(p1) + "); translation added, the run starts again and the protein settles at " + Math.round(p2) + " (k a hm hp / ln2^2 = " + Math.round(top) + "); nothing found yet (" + n1 + ", " + n2 + "); the later parts and the protein's half-life wait their turn (" + rows0 + ")",
         rows0 && re1 && re2 && Math.abs(m1 / (HX.k * 3 / Math.LN2) - 1) < 0.01 && p1 === 0 && Math.abs(p2 / top - 1) < 0.01 && n1 === 0 && n2 === 0);
-  check("A1: the protein on its own promoter, and the pulse is found " + (tp == null ? "never" : (590 + tp) + " minutes in") + " (not before ten hours: " + (early === 0) + "); a peak every " + (per == null ? "-" : per.toFixed(1)) + " min; bits " + bits(),
-        early === 0 && tp != null && tp <= 60 && per > 118 && per < 126 && bits() === "1-----------" && ticks() === 1);
+  check("A1: the protein on its own promoter, and the pulse is found " + (tp == null ? "never" : (590 + tp) + " minutes in") + " (not before ten hours: " + (early === 0) + "); a peak every " + (per == null ? "-" : per.toFixed(1)) + " min; bits " + bits() + "; the code is out at the first find (" + codeOut() + ", made " + nFin + ")",
+        early === 0 && tp != null && tp <= 60 && per > 118 && per < 126 && bits() === "1-----------" && ticks() === 1 && codeOut() && nFin === 1);
   const hint = el("A_faster_now").textContent, k = SA.S.peaks, gap = Math.round(k[k.length - 1] - k[k.length - 2]);
   SA.paint(); const hint2 = el("A_faster_now").textContent;
   check("A's printed period is the last gap between peaks (" + hint2 + ")", hint2 === "now: a peak every " + gap + " minutes" && Math.abs(gap - per) <= 1.5);
   click("A_i1"); const out = el("A_i1").classList.contains("out") && SA.P.i1 === 0; const tf = until(SA, "Afaster", 1500), per2 = cellPeriod(SA.S, SA.S.mark);
   click("A_i1"); click("A_i3"); const td = until(SA, "Afade", 3000);
-  check("A2, A3: intron 1 out (" + out + "), faster found after " + tf + " min (a peak every " + (per2 == null ? "-" : per2.toFixed(1)) + "); intron 1 back and intron 3 out, the pulses die away, found after " + td + " min; A done and B open (" + Gates.A.done + ", " + Gates.B.open + ")",
-        out && tf != null && tf <= 600 && per2 <= 118 && td != null && td <= 1500 && Gates.A.done && Gates.B.open && !el("stageB").classList.contains("stage-locked") && el("solvedA").classList.contains("shown") && bits() === "111---------");
+  check("A2, A3: intron 1 out (" + out + "), faster found after " + tf + " min (a peak every " + (per2 == null ? "-" : per2.toFixed(1)) + "); intron 1 back and intron 3 out, the pulses die away, found after " + td + " min; the code made again at each (" + nFin + ")",
+        out && tf != null && tf <= 600 && per2 <= 118 && td != null && td <= 1500 && nFin === 3 && bits() === "111---------");
 }
 {
   SB.step(600); const n0 = nFound() - 3, c0 = SB.w.cells.length;
@@ -97,24 +101,24 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   click("B_i2"); const re = SB.w.t === 0; const ts = until(SB, "Bsmall", 3000), sz = rowSize(SB.w);
   click("B_i2"); SB.step(3000); slide("B_hF", 500); const re2 = SB.w.t === 0 && !SB.w.fTouched; const tz = until(SB, "Bzone", 3000), zn = SB.w.zone;
   SB.step(3000); slide("B_hF", 400); slide("B_hp", 30); const tb = until(SB, "Bblock", 4000);
-  check("B2, B4, B3: intron 2 out of a finished row grows it again (" + re + ") with smaller somites, found after " + ts + " min (" + (sz == null ? "-" : sz.toFixed(2)) + " cells); Fgf8 mRNA half-life 500, a longer stretch still running, found after " + tz + " min (" + zn + " cells); protein half-life 30, no boundary, found after " + tb + " min; B done and C open (" + Gates.B.done + ", " + Gates.C.open + ")",
-        re && re2 && ts != null && sz <= 11.7 && tz != null && zn >= 76 && tb != null && Gates.B.done && Gates.C.open && !el("stageC").classList.contains("stage-locked") && bits() === "11111111----");
+  check("B2, B4, B3: intron 2 out of a finished row grows it again (" + re + ") with smaller somites, found after " + ts + " min (" + (sz == null ? "-" : sz.toFixed(2)) + " cells); Fgf8 mRNA half-life 500, a longer stretch still running, found after " + tz + " min (" + zn + " cells); protein half-life 30, no boundary, found after " + tb + " min; the code made at each find (" + nFin + ")",
+        re && re2 && ts != null && sz <= 11.7 && tz != null && zn >= 76 && tb != null && nFin === 8 && bits() === "11111111----");
 }
 {
   SC.step(6000); const pl = bodyPlan(SC.w, SC.P), n0 = nFound() - 8, tEnd = SC.w.t;
   slide("C_t6", 30); slide("C_t10", 46); const same = SC.w.t === tEnd, pg = bodyPlan(SC.w, SC.P), g = !!FOUND.Cgoose;
   check("C opens on the mouse: " + pl.neck + " neck / " + pl.rib + " with ribs / " + pl.rear + " behind, limbs at vertebrae " + (pl.fore + 1) + " and " + (pl.hind + 1) + ", none of the animals (" + n0 + "); Hoxc6 at hour 30 and Hoxc10 at 46 relabel the finished body where it stands (" + same + "): " + pg.neck + " / " + pg.rib + " / " + pg.rear + ", the goose (" + g + ")",
-        SC.w.done && pl.neck === 7 && pl.rib === 13 && pl.rear === 12 && pl.fore === 7 && pl.hind === 20 && n0 === 0 && same && g && !Gates.C.done);
+        SC.w.done && pl.neck === 7 && pl.rib === 13 && pl.rear === 12 && pl.fore === 7 && pl.hind === 20 && n0 === 0 && same && g && !banner());
   click("C_i1"); click("C_i2"); const re = SC.w.t === 0; slide("C_hp", 11); slide("C_t6", 8); slide("C_t10", 50);
-  const tl = until(SC, "Clizard", 6000), pz = bodyPlan(SC.w, SC.P), notYet = !Gates.C.done, b10 = bits();
+  const tl = until(SC, "Clizard", 6000), pz = bodyPlan(SC.w, SC.P), notYet = !banner(), b10 = bits();
   click("C_i1"); click("C_i2"); click("C_i3"); slide("C_t6", 2); slide("C_t10", 56);
   SC.step(6000); const pk = bodyPlan(SC.w, SC.P), keptFore = pk.fore >= 0 && !FOUND.Csnake;
   click("C_site"); const siteOut = el("C_site").classList.contains("out") && SC.P.site === 0, ps = bodyPlan(SC.w, SC.P), ts = !!FOUND.Csnake;
-  const endA = Gates.C.done && el("done-banner").classList.contains("shown"), b11 = bits();
+  const endA = !banner() && nFin === 11, b11 = bits();
   click("C_i3"); slide("C_hp", 22); slide("C_t6", 12); slide("C_t10", 39); click("C_site"); slide("C_sk", 50);
   const reT = SC.w.t === 0 && SC.P.sk === 0.5, ta = until(SC, "Cape", 6000), pa = bodyPlan(SC.w, SC.P), stop = SC.w.tStop; SC.paint(); const hint = el("C_tbxt_now").textContent;
-  check("C: the two small introns out (the body grows again: " + re + "), protein half-life 11, Hoxc6 at 8, Hoxc10 at 50: " + pz.neck + " / " + pz.rib + " / " + pz.rear + ", the lizard (not yet the end: " + notYet + ", bits " + b10 + "); intron 3 out instead, Hoxc6 at 2, Hoxc10 at 56: " + pk.neck + " / " + pk.rib + " / " + pk.rear + " with a forelimb, not the snake (" + keptFore + "); Fgf10's Tbx5 site out (" + siteOut + "): no forelimb (" + (ps.fore < 0) + ", Tbx5 at vertebra " + (ps.field + 1) + "), the snake (" + ts + "), three animals end the lesson (" + endA + ", bits " + b11 + "); back to the mouse with Tbxt skipping exon 6 in half its mRNA (the body grows again: " + reT + "): " + pa.n + " vertebrae, " + pa.neck + " / " + pa.rib + " / " + pa.rear + ", the tail stopped at hour " + (stop / 60).toFixed(1) + ", the ape, taken after the end (bits " + bits() + "); printed: " + hint,
-        re && tl != null && notYet && b10 === "1111111111--" && keptFore && siteOut && ps.fore < 0 && ps.field > 0 && ts && endA && b11 === "11111111111-" && reT && ta != null && bits() === "111111111111" && ticks() === 12
+  check("C: the two small introns out (the body grows again: " + re + "), protein half-life 11, Hoxc6 at 8, Hoxc10 at 50: " + pz.neck + " / " + pz.rib + " / " + pz.rear + ", the lizard (not yet the end: " + notYet + ", bits " + b10 + "); intron 3 out instead, Hoxc6 at 2, Hoxc10 at 56: " + pk.neck + " / " + pk.rib + " / " + pk.rear + " with a forelimb, not the snake (" + keptFore + "); Fgf10's Tbx5 site out (" + siteOut + "): no forelimb (" + (ps.fore < 0) + ", Tbx5 at vertebra " + (ps.field + 1) + "), the snake (" + ts + "), its code made and no closing banner with one find left (" + endA + ", bits " + b11 + "); back to the mouse with Tbxt skipping exon 6 in half its mRNA (the body grows again: " + reT + "): " + pa.n + " vertebrae, " + pa.neck + " / " + pa.rib + " / " + pa.rear + ", the tail stopped at hour " + (stop / 60).toFixed(1) + ", the ape, the last find: the closing banner and the twelfth code (" + banner() + ", " + nFin + ", bits " + bits() + "); printed: " + hint,
+        re && tl != null && notYet && b10 === "1111111111--" && keptFore && siteOut && ps.fore < 0 && ps.field > 0 && ts && endA && b11 === "11111111111-" && reT && ta != null && bits() === "111111111111" && ticks() === 12 && banner() && nFin === 12
         && Math.abs(stop - tbxtEnd(C_WORLD, SC.P)) <= 1 && hint === "the tail stopped adding cells at hour " + (stop / 60).toFixed(1) + " (64 + 20 ln(1 − 0.50) = " + (tbxtEnd(C_WORLD, SC.P) / 60).toFixed(1) + ")");
 }
 
@@ -219,8 +223,9 @@ L_.join(" ;; ");
 /* the narrow frame: no name, the instructor's reveal */
 const INNER_NARROW = HEAD + `
 const before = nFound();
+check("with no name every stage is shut and nothing found", ["A", "B", "C"].every(K => !Gates[K].open && el("stage" + K).classList.contains("stage-locked")) && before === 0);
 window.__l24reveal();
-const all = ["A", "B", "C"].every(K => Gates[K].open && Gates[K].done && !el("stage" + K).classList.contains("stage-locked") && el("solved" + K).classList.contains("shown"));
+const all = ["A", "B", "C"].every(K => Gates[K].open && !el("stage" + K).classList.contains("stage-locked")) && el("done-banner").classList.contains("shown");
 check("the instructor's reveal: every stage open and every find filled (" + before + " before, " + nFound() + " after, " + ticks() + " circles, bits " + bits() + ")", before === 0 && all && nFound() === 12 && ticks() === 12 && bits() === "111111111111");
 const over = fits(); check("every canvas fits its panel (" + window.innerWidth + " wide)", over.length === 0, over.join(", "));
 say(bad ? ("FAILED " + bad) : "ALL BARS PASS"); say("RAN " + ran);
@@ -228,7 +233,7 @@ L_.join(" ;; ");
 `;
 /* the third frame: "study mode" typed into the name box */
 const INNER_STUDY = HEAD + `
-const open = ["A", "B", "C"].every(K => Gates[K].open && !Gates[K].done && !el("stage" + K).classList.contains("stage-locked"));
+const open = ["A", "B", "C"].every(K => Gates[K].open && !el("stage" + K).classList.contains("stage-locked"));
 check("study mode: every stage open, nothing filled (" + Score.isStudy() + ", " + nFound() + " found, " + ticks() + " circles)", Score.isStudy() && open && nFound() === 0 && ticks() === 0);
 click("A_add"); click("A_add"); const t = until(SA, "Apulse", 800);
 SC.step(6000); slide("C_t6", 30); slide("C_t10", 46);
@@ -256,7 +261,7 @@ const run = (id, src, out, name) => document.getElementById(id).addEventListener
     if (++n === 3) document.title = "done";
   }, 2500);
 }, 1500));
-run("f", SRC, "out"); run("g", SRC2, "out2"); run("h", SRC3, "out3", "study mode");
+run("f", SRC, "out", "Check Student"); run("g", SRC2, "out2"); run("h", SRC3, "out3", "study mode");
 </script>`;
 const probePath = path.join(ROOT, "_check_l24_" + PORT + ".html");
 fs.writeFileSync(probePath, probe);

@@ -3,7 +3,43 @@
 **File** · `app/lessons/lesson24.html` — draft 3 (2026-11-09, v3, 11 bits, LOCKS `x`): bodies; the limb moved to 25. Draft 2 (2026-11-07, v2, LOCKS `x`): JM's draft-1 notes (below) rebuilt it. Draft 1 (v1, 14 bits) in git (674f05a and before)
 **Checks** · `node scripts/check_lesson24_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
 **Status** · DRAFT 4 2026-11-27 (stage C rebuilt on JM's development notes; A and B untouched). Before it: DRAFT 3 2026-11-09 (JM's rework note, below). Before that: DRAFT 2 2026-11-07. The papers: `docs/refs/README.md`
-**Last touched** · 2026-11-27 (draft 4: C)
+**Last touched** · 2026-11-28 (draft 4.1: the page open at once, the code rebuilt at each find)
+
+## DRAFT 4.1 — JM on Open 1-3, 2026-11-28 (verbatim)
+
+> 1. That's fine. 2. This really isn't about "finishing"--it's optional homework's meant to build understanding, so I'd be
+> fine with repurposing the code updater where the whole page is just unlocked and the code updates after each completed
+> activity. 3. Absolutely--why wouldn't it? What definition of gene expression is used in this homework that doesn't count
+> silencing & activating expression as regulation? Have other activities here been hamstrung?
+
+### Read as
+
+- Open 1 closed: Fgf10, Tbxt and the ape stay.
+- Open 2: no stage gates and no "to finish". Every stage opens when the name is confirmed. The code shows at the first find
+  and is rebuilt at every find after that (`Score.finish()` re-renders; the bits are latched). "To finish" becomes "To find".
+  The banners saying the next stage is open are gone; the closing banner shows once everything is found. `NEED` goes.
+- Open 3 closed: switching a gene on or off where it is made (an enhancer, a binding site) is modulating expression. The
+  2026-11-07 reading already said so ("or where a gene is switched on"); Open 3 should not have been asked. A **Do not** line
+  is added so the point is not lost again.
+
+### What the narrow reading cost (the question JM asked)
+
+- 24: no stage ever lacked a control because of it. A and B are kinetic on purpose (the clock is delays and half-lives).
+  C's Hox controls are the hour each gene comes on, which is timing, not place; that is how the draft-2 and draft-3 snake
+  ended up on Hox timing alone (Cohn & Tickle), the account draft 4 replaced.
+- 25 was affected: all four of its controls are levels of transcription (×0.2 to ×4), and its own Open 7 calls them the most
+  abstract thing left. The classic limb cases are on/off switches at one site: the ZRS (Shh's limb enhancer) decaying in
+  snakes (Leal & Cohn 2017; held over from draft 4) and the Pitx1 pelvic enhancer in sticklebacks (Shapiro 2004, Chan
+  2010). Both are open to 25 now: a ZRS button on the Shh card would put the snake's hindlimb loss in 25. For JM on 25.
+
+### Items (draft 4.1)
+
+    doc            this section                                                    done 2026-11-28
+    page           every stage open at name confirm; code at each find; NEED,      done 2026-11-28 (v5, same 12 bits)
+                   solved banners and lock banners for B, C gone; "To find"
+    check          the gates' checks become: everything opens at once, the code     done 2026-11-28 (ALL PASS, 32 checks;
+                   is made at every find, the closing banner waits for all 12      check_lessons, check_layout, test_editor pass)
+    25             the same ungating; ZRS / Pitx1 as switches on 25's cards         noted in lesson25_overhaul Open; not built
 
 ## DRAFT 4 — 2026-11-27 (stage C, from `docs/refs/development/notes/`)
 
@@ -96,7 +132,7 @@ review. 86 papers + 86 notes landed in `docs/refs/development/` (gitignored; wha
                    the dashed Tbx5 bud (its label moved under the ribs). Not seen:
                    the ape's body drawn large, narrow widths (the check measures
                    fit at 1000 and 1500), hover tips opened
-    JM             plays draft 4; Open 1-3                                          todo
+    JM             plays draft 4; Open 1-3                                          Open 1-3 answered 2026-11-28 (4.1)
 
 ## DRAFT 3 — JM, 2026-11-09 (verbatim)
 
@@ -552,6 +588,8 @@ Read as:
 
 ## Do not
 
+- Read "modulating expression" as levels only: switching a gene on or off at a site (an enhancer, a binding site) is
+  modulating expression (JM, 2026-11-28: "Absolutely--why wouldn't it?").
 - Put a manipulation on screen (a scalpel, a bead, a graft) or a growth-speed slider: every control is a gene's expression
   (JM, 2026-11-07).
 - Draw a line over time: cells, embryos, buds and limbs only (JM, 2026-11-07).

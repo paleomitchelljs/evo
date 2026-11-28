@@ -71,6 +71,14 @@ limb network (lesson24_overhaul.md)
 
 ### Open for JM (draft 3)
 
+Carried from lesson 24's JM answers (2026-11-28; verbatim in lesson24_overhaul.md, DRAFT 4.1), not yet built here:
+
+- 25 has the same stage gates (`NEED = { A: 4, B: 5, C: 4, D: 3 }`, "To finish"). JM on 24: "the whole page is just
+  unlocked and the code updates after each completed activity". The same change here is lesson 24's 4.1, copied.
+- Switching a gene on or off at a site counts as modulating its expression ("Absolutely--why wouldn't it?"). All four of
+  25's controls are transcription levels (Open 7 below). Candidates: a ZRS button on Shh's card (Leal & Cohn 2017: the
+  enhancer decays across snakes, the hindlimb goes), a Pitx1 pelvic-enhancer case (Shapiro 2004, Chan 2010).
+
 1. Which two genes the map crosses: built as Shh x Bmp4 (two ways to lose a digit). Shh x Grem1 would map length.
 2. The camel card: a fifth animal, not on JM's list; it is the even-toed outcome of the same slider as the horse. Drop it if
    five is too many.
