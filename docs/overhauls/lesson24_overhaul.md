@@ -2,8 +2,101 @@
 
 **File** · `app/lessons/lesson24.html` — draft 3 (2026-11-09, v3, 11 bits, LOCKS `x`): bodies; the limb moved to 25. Draft 2 (2026-11-07, v2, LOCKS `x`): JM's draft-1 notes (below) rebuilt it. Draft 1 (v1, 14 bits) in git (674f05a and before)
 **Checks** · `node scripts/check_lesson24_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
-**Status** · DRAFT 3 2026-11-09 (JM's rework note, below). Before it: DRAFT 2 2026-11-07 (JM's notes on draft 1: named genes, explicit expression steps, embryo-shaped pictures, no line plots, no scalpel or bead). The papers: `docs/refs/README.md`
-**Last touched** · 2026-11-10 (draft 3 built)
+**Status** · DRAFT 4 2026-11-27 (stage C rebuilt on JM's development notes; A and B untouched). Before it: DRAFT 3 2026-11-09 (JM's rework note, below). Before that: DRAFT 2 2026-11-07. The papers: `docs/refs/README.md`
+**Last touched** · 2026-11-27 (draft 4: C)
+
+## DRAFT 4 — 2026-11-27 (stage C, from `docs/refs/development/notes/`)
+
+JM, 2026-11-27: "I'm moving a variety of resources on vertebrate development in the form of summarized papers & notes.
+Please use those to update & improve, overhauling if necessary, the evo devo lesson". Done overnight, unattended; JM to
+review. 86 papers + 86 notes landed in `docs/refs/development/` (gitignored; what this lesson takes from them is in
+`docs/refs/README.md`, "Development notes").
+
+### What the notes changed
+
+- **The snake was the refuted model.** Draft 3 made a snake by switching Hoxc6 on from hour 0 (the Hox code run forward
+  over the whole body, no forelimb: Cohn & Tickle 1999). Woltering et al. 2009 (corn snake, caecilian): the Hox code is
+  kept, colinear, with a short cryptic neck (HoxA6 at pre-vertebra 4, the first ribbed one, as in lizards); Tbx5 is on
+  along the whole flank, but no forelimb bud forms. Leal & Cohn 2017: forelimb loss is Tbx5 no longer switching on Fgf10
+  (Tbx5 kept, for the heart); trunk length is the clock's rate against growth (Gomez et al. 2008). Duboc & Logan 2011:
+  Hox → Tbx5 → Fgf10 → Fgf8, the step a limb starts on. So the snake now keeps a neck (Hoxc6 at hour 2: 4 rib-less
+  vertebrae) and loses its forelimb at **Fgf10's Tbx5 site**, a button on the Fgf10 gene (an enhancer site removed, as
+  an intron is).
+  Hoxc6 from hour 0 still builds a no-forelimb body, but with no neck: not the snake. Draft 3's Open 7 (the snake needed
+  Hoxc6 at exactly hour 0) is gone.
+- **The tail's growth is now a gene** (draft 3's Open 3: "not a control (not a gene)"). Xia et al. 2021: an Alu insertion
+  in a TBXT intron makes apes' TBXT mRNA skip exon 6 in part; mice made to do it lose their tails, with incomplete
+  penetrance. Papaioannou 2014: T/+ mice, short tails. The **Tbxt card**: the share of Tbxt mRNA that skips exon 6.
+  The tail adds cells while its full-length Tbxt is above a floor; full-length Tbxt falls as the embryo ages
+  (stylised). A splicing step, the same kind of control as Hes7's introns.
+- **A fourth animal: an ape** (a body of 27 or fewer vertebrae, both limbs, 6 or fewer behind the ribs). C: any three of
+  four (draft 3's plan text said "any three of four (24 C)"; draft 3 built any two of three).
+
+### Lesson 24, draft 4 (v4, 12 bits: A 3, B 5, C 4)
+
+- A, B: unchanged.
+- C: Hes7, Hoxc6, Hoxc10 as draft 3, plus two cards:
+  - **Fgf10**: one button, "Tbx5 site". Present: a forelimb at the first Hoxc6 vertebra (as draft 3). Removed: none; the
+    body draws a dashed bud there ("Tbx5 on, no Fgf10"). Acts on a finished body at once (it relabels, like the Hox hours).
+  - **Tbxt**: a slider, share of mRNA skipping exon 6, 0-80% in 5s. Full-length Tbxt in the tail = (1 - share) e^(-t /
+    1200); the tail adds cells while it is at least e^(-3840 / 1200) (.041): growth ends at 3840 + 1200 ln(1 - share)
+    minutes (closed form, beside the measured hour on the card). At 0 the mouse grows its 64 hours as before. A change
+    regrows the body (as Hes7's).
+- Cards (each grown by the page at its own setting; the check re-derives):
+
+      mouse   (opening)                                   n32  7 / 13 / 12   none of them
+      goose   Hoxc6 30, Hoxc10 46                         n32 16 /  8 /  8   neck >= 14, ribbed 3..neck, both limbs
+      lizard  introns 1+2 out, hp 11, Hox 8 / 50          n39  6 / 25 /  8   n >= 35, neck 3-9, ribbed >= 20, both limbs
+      snake   intron 3 out, hp 11, Hox 2 / 56, no site    n52  4 / 42 /  6   n >= 48, neck 2-6, no forelimb, ribbed >= 40
+      ape     Tbxt skips exon 6 in 50%                    n25  7 / 13 /  5   n <= 27, neck 4-10, ribbed >= 8, both limbs,
+                                                                             behind <= 6
+
+- MEASURED (scratchpad l24v4/matrix.js; the check re-derives): every card is its own animal only; two hours either way on
+  each Hox gene keeps each (9 of 9; the snake's Hoxc6 -1..+2 and Hoxc10 ±2: 12 of 12); ape by Tbxt share .45-.65 (.40:
+  7 behind; .70: no hindlimb); the snake is never reached with the Tbx5 site in (0 of every half-hour Hox pair on its
+  Hes7); Hoxc6 from hour 0 on the snake's Hes7: 0 / 46 / 6, no forelimb, not the snake; on the mouse's Hes7 every Hox
+  pair with or without the site reaches only the goose (490 of 4290 pairs at whole hours).
+
+### Stylised (draft 4, added to draft 3's list)
+
+- Tbxt's fall with age is an exponential the page asserts (the tail's stem cells running down); what Tbxt sets is how
+  long the tail adds cells. Real TBXT is also needed for the notochord; the page does not model it.
+- The ape is "the mouse with Tbxt spliced": real ape bodies differ in more than the tail; the neck and ribs here are the
+  mouse's.
+- The Tbx5 site is drawn on Fgf10 (Tbx5 binds T-box sites at Fgf10: Agarwal et al. 2003, from memory, not checked);
+  Leal & Cohn put the snake's break between Tbx5 and Fgf10 without mapping the base pairs.
+- Still not modelled: the snake's Hoxc10 in ribbed vertebrae (Woltering: Hox10 no longer stops ribs there; the page's
+  ribs still end at Hoxc10, which the snake card puts at hour 56, about where the corn snake's HoxC10 begins, ~200 of 238).
+
+### Not taken (for 25 or later; noted so they are not lost)
+
+- Leal 2017 ZRS (Shh's limb enhancer) decaying across snakes: the hindlimb's loss, a lesson-25 control on Shh.
+- Shapiro et al. 2004, Chan 2010 (stickleback Pitx1 pelvic enhancer); Duboc's Pitx1 / Tbx4 hindlimb identity.
+- Rice et al. 2015 (turtle ribs under the carapacial ridge, an Fgf10 centre like the limb's ridge; Hoxc6 lost in turtles).
+- Waddington 1942, Scharloo 1991, Meiklejohn & Hartl 2002, Siegal & Bergman 2002 (canalization): mesoevolution's.
+- Esquerré et al. 2017 (python heterochrony).
+
+### Open for JM (draft 4)
+
+1. Two more gene names in C (Fgf10, Tbxt; Tbx5 named on Fgf10's button). Draft 3 held 24 to four. Cut the ape (and Tbxt)
+   if that is too many.
+2. C asks any three of four (was two of three). Two of four is one character in `NEED`.
+3. An enhancer site as a button (Fgf10's Tbx5 site) is a cis change, not a level: read as within "purely modulating the
+   expression of different genes" (it removes expression in one place). Say if not.
+
+### Items (draft 4)
+
+    plan           this section                                                    done 2026-11-27
+    prototype      Tbxt growth, Fgf10 site, card matrix                            done (scratchpad l24v4)
+    page           C: Fgf10 and Tbxt cards, the ape, v4, 12 bits                   done 2026-11-27
+    check          check_lesson24_numbers.js: the new cards, windows, routes       done 2026-11-27 (ALL PASS, R panels too)
+    refs           docs/refs/README.md: the development notes this lesson uses     done 2026-11-27
+    LOCKS, index   titles: "Fgf10 and Tbxt, four animals (draft 4)"                done 2026-11-27
+    looked at      one headless screenshot of C at the snake's settings: cards,    done 2026-11-27
+                   the dashed Tbx5 bud (its label moved under the ribs). Not seen:
+                   the ape's body drawn large, narrow widths (the check measures
+                   fit at 1000 and 1500), hover tips opened
+    JM             plays draft 4; Open 1-3                                          todo
 
 ## DRAFT 3 — JM, 2026-11-09 (verbatim)
 

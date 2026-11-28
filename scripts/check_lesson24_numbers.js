@@ -2,26 +2,29 @@
 /*
  * check_lesson24_numbers.js -- the checks for app/lessons/lesson24.html.
  *
- * Lesson 24, draft 3 (2026-11-10): a few named genes build a body. The
+ * Lesson 24, draft 4 (2026-11-27; draft 3 2026-11-10): a few named genes build a body. The
  * models run as they are watched, their parts go in one at a time, and a
  * stage ends on a short list of things to find, each noticed off the
  * running model (a find writes its bit 1; nothing writes a miss).
  * A one cell's Hes7; B a row of cells (Hes7, the tail adding cells, Fgf8
- * mRNA); C the whole body (Hoxc6, Hoxc10; three animals to build).
+ * mRNA); C the whole body (Hoxc6, Hoxc10, Fgf10's Tbx5 site, Tbxt's
+ * splicing; four animals to build, any three).
  * What has to hold:
  *
  *   Flow. The page as a student meets it, through its own buttons and
  *      sliders: the parts go in one at a time; nothing is found before
  *      the part that makes it is in; each find is met by its intended
- *      change; a stage's finds open the next; two animals end the lesson
- *      and the third is still taken after; 11 bits, each written once.
+ *      change; a stage's finds open the next; three animals end the lesson
+ *      and the fourth is still taken after; 12 bits, each written once.
  *   Finds. Off the engine, with no side effects: the opening settings
  *      meet none of the finds that ask for a change; each such find is
  *      met by one step the right way, from the start and mid-run, and
  *      not by a step the wrong way. The animals: the mouse is none of
  *      them, each card's setting is its own animal only, and a setting
  *      two hours off on either Hox gene is still that animal (the snake's
- *      Hoxc6 has to be on from the start).
+ *      Hoxc6 one hour earlier, two later: from hour 0 it has no neck). The
+ *      snake needs Fgf10's Tbx5 site out (never reached with it in); the ape
+ *      needs Tbxt's exon 6 skipped (the Hox hours alone never reach it).
  *   Engine. A: without binding the protein settles at k a hm hp / ln2^2
  *      (the closed form beside the measurement); the mouse's gene pulses
  *      about every two hours. B: 12-cell somites; no growth, no row.
@@ -42,7 +45,7 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const PORT = +process.env.PORT || 8796;
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const CANVAS_IDS = ["A_cell", "A_hist", "B_emb", "C_emb", "C_body", "C_cv0", "C_cv1", "C_cv2"];
+const CANVAS_IDS = ["A_cell", "A_hist", "B_emb", "C_emb", "C_body", "C_cv0", "C_cv1", "C_cv2", "C_cv3"];
 
 const HEAD = `
 const L_=[], say=s=>L_.push(s);
@@ -60,7 +63,7 @@ const until = (S, key, max) => { const per = S.K === "A" ? 4 : S.K === "C" ? 6 :
 
 const INNER = HEAD + `
 /* ================= the page as it opens ================= */
-check("the page opens locked, its clock stopped (?still=1)", ["A", "B", "C"].every(K => el("stage" + K).classList.contains("stage-locked")) && STILL && !TICKING && nFound() === 0 && bits() === "-----------");
+check("the page opens locked, its clock stopped (?still=1)", ["A", "B", "C"].every(K => el("stage" + K).classList.contains("stage-locked")) && STILL && !TICKING && nFound() === 0 && bits() === "------------");
 el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
 
 /* ================= flow: the page through its own controls ================= */
@@ -74,14 +77,14 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   check("A parts: transcription alone, mRNA settles at " + m1.toFixed(1) + " (k hm / ln2 = " + (HX.k * 3 / Math.LN2).toFixed(1) + ") and no protein (" + Math.round(p1) + "); translation added, the run starts again and the protein settles at " + Math.round(p2) + " (k a hm hp / ln2^2 = " + Math.round(top) + "); nothing found yet (" + n1 + ", " + n2 + "); the later parts and the protein's half-life wait their turn (" + rows0 + ")",
         rows0 && re1 && re2 && Math.abs(m1 / (HX.k * 3 / Math.LN2) - 1) < 0.01 && p1 === 0 && Math.abs(p2 / top - 1) < 0.01 && n1 === 0 && n2 === 0);
   check("A1: the protein on its own promoter, and the pulse is found " + (tp == null ? "never" : (590 + tp) + " minutes in") + " (not before ten hours: " + (early === 0) + "); a peak every " + (per == null ? "-" : per.toFixed(1)) + " min; bits " + bits(),
-        early === 0 && tp != null && tp <= 60 && per > 118 && per < 126 && bits() === "1----------" && ticks() === 1);
+        early === 0 && tp != null && tp <= 60 && per > 118 && per < 126 && bits() === "1-----------" && ticks() === 1);
   const hint = el("A_faster_now").textContent, k = SA.S.peaks, gap = Math.round(k[k.length - 1] - k[k.length - 2]);
   SA.paint(); const hint2 = el("A_faster_now").textContent;
   check("A's printed period is the last gap between peaks (" + hint2 + ")", hint2 === "now: a peak every " + gap + " minutes" && Math.abs(gap - per) <= 1.5);
   click("A_i1"); const out = el("A_i1").classList.contains("out") && SA.P.i1 === 0; const tf = until(SA, "Afaster", 1500), per2 = cellPeriod(SA.S, SA.S.mark);
   click("A_i1"); click("A_i3"); const td = until(SA, "Afade", 3000);
   check("A2, A3: intron 1 out (" + out + "), faster found after " + tf + " min (a peak every " + (per2 == null ? "-" : per2.toFixed(1)) + "); intron 1 back and intron 3 out, the pulses die away, found after " + td + " min; A done and B open (" + Gates.A.done + ", " + Gates.B.open + ")",
-        out && tf != null && tf <= 600 && per2 <= 118 && td != null && td <= 1500 && Gates.A.done && Gates.B.open && !el("stageB").classList.contains("stage-locked") && el("solvedA").classList.contains("shown") && bits() === "111--------");
+        out && tf != null && tf <= 600 && per2 <= 118 && td != null && td <= 1500 && Gates.A.done && Gates.B.open && !el("stageB").classList.contains("stage-locked") && el("solvedA").classList.contains("shown") && bits() === "111---------");
 }
 {
   SB.step(600); const n0 = nFound() - 3, c0 = SB.w.cells.length;
@@ -95,7 +98,7 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   click("B_i2"); SB.step(3000); slide("B_hF", 500); const re2 = SB.w.t === 0 && !SB.w.fTouched; const tz = until(SB, "Bzone", 3000), zn = SB.w.zone;
   SB.step(3000); slide("B_hF", 400); slide("B_hp", 30); const tb = until(SB, "Bblock", 4000);
   check("B2, B4, B3: intron 2 out of a finished row grows it again (" + re + ") with smaller somites, found after " + ts + " min (" + (sz == null ? "-" : sz.toFixed(2)) + " cells); Fgf8 mRNA half-life 500, a longer stretch still running, found after " + tz + " min (" + zn + " cells); protein half-life 30, no boundary, found after " + tb + " min; B done and C open (" + Gates.B.done + ", " + Gates.C.open + ")",
-        re && re2 && ts != null && sz <= 11.7 && tz != null && zn >= 76 && tb != null && Gates.B.done && Gates.C.open && !el("stageC").classList.contains("stage-locked") && bits() === "11111111---");
+        re && re2 && ts != null && sz <= 11.7 && tz != null && zn >= 76 && tb != null && Gates.B.done && Gates.C.open && !el("stageC").classList.contains("stage-locked") && bits() === "11111111----");
 }
 {
   SC.step(6000); const pl = bodyPlan(SC.w, SC.P), n0 = nFound() - 8, tEnd = SC.w.t;
@@ -103,11 +106,16 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   check("C opens on the mouse: " + pl.neck + " neck / " + pl.rib + " with ribs / " + pl.rear + " behind, limbs at vertebrae " + (pl.fore + 1) + " and " + (pl.hind + 1) + ", none of the animals (" + n0 + "); Hoxc6 at hour 30 and Hoxc10 at 46 relabel the finished body where it stands (" + same + "): " + pg.neck + " / " + pg.rib + " / " + pg.rear + ", the goose (" + g + ")",
         SC.w.done && pl.neck === 7 && pl.rib === 13 && pl.rear === 12 && pl.fore === 7 && pl.hind === 20 && n0 === 0 && same && g && !Gates.C.done);
   click("C_i1"); click("C_i2"); const re = SC.w.t === 0; slide("C_hp", 11); slide("C_t6", 8); slide("C_t10", 50);
-  const tl = until(SC, "Clizard", 6000), pz = bodyPlan(SC.w, SC.P), endA = Gates.C.done && el("done-banner").classList.contains("shown"), b10 = bits();
-  click("C_i1"); click("C_i2"); click("C_i3"); slide("C_t6", 0); slide("C_t10", 56);
-  const ts = until(SC, "Csnake", 6000), ps = bodyPlan(SC.w, SC.P);
-  check("C: the two small introns out (the body grows again: " + re + "), protein half-life 11, Hoxc6 at 8, Hoxc10 at 50: " + pz.neck + " / " + pz.rib + " / " + pz.rear + ", the lizard; two animals end the lesson (" + endA + ", bits " + b10 + "); then intron 3 out instead, Hoxc6 from the start, Hoxc10 at 56: " + ps.neck + " / " + ps.rib + " / " + ps.rear + ", no forelimb (" + (ps.fore < 0) + "), the snake, taken after the end (bits " + bits() + ")",
-        re && tl != null && endA && b10 === "1111111111-" && ts != null && bits() === "11111111111" && ticks() === 11);
+  const tl = until(SC, "Clizard", 6000), pz = bodyPlan(SC.w, SC.P), notYet = !Gates.C.done, b10 = bits();
+  click("C_i1"); click("C_i2"); click("C_i3"); slide("C_t6", 2); slide("C_t10", 56);
+  SC.step(6000); const pk = bodyPlan(SC.w, SC.P), keptFore = pk.fore >= 0 && !FOUND.Csnake;
+  click("C_site"); const siteOut = el("C_site").classList.contains("out") && SC.P.site === 0, ps = bodyPlan(SC.w, SC.P), ts = !!FOUND.Csnake;
+  const endA = Gates.C.done && el("done-banner").classList.contains("shown"), b11 = bits();
+  click("C_i3"); slide("C_hp", 22); slide("C_t6", 12); slide("C_t10", 39); click("C_site"); slide("C_sk", 50);
+  const reT = SC.w.t === 0 && SC.P.sk === 0.5, ta = until(SC, "Cape", 6000), pa = bodyPlan(SC.w, SC.P), stop = SC.w.tStop; SC.paint(); const hint = el("C_tbxt_now").textContent;
+  check("C: the two small introns out (the body grows again: " + re + "), protein half-life 11, Hoxc6 at 8, Hoxc10 at 50: " + pz.neck + " / " + pz.rib + " / " + pz.rear + ", the lizard (not yet the end: " + notYet + ", bits " + b10 + "); intron 3 out instead, Hoxc6 at 2, Hoxc10 at 56: " + pk.neck + " / " + pk.rib + " / " + pk.rear + " with a forelimb, not the snake (" + keptFore + "); Fgf10's Tbx5 site out (" + siteOut + "): no forelimb (" + (ps.fore < 0) + ", Tbx5 at vertebra " + (ps.field + 1) + "), the snake (" + ts + "), three animals end the lesson (" + endA + ", bits " + b11 + "); back to the mouse with Tbxt skipping exon 6 in half its mRNA (the body grows again: " + reT + "): " + pa.n + " vertebrae, " + pa.neck + " / " + pa.rib + " / " + pa.rear + ", the tail stopped at hour " + (stop / 60).toFixed(1) + ", the ape, taken after the end (bits " + bits() + "); printed: " + hint,
+        re && tl != null && notYet && b10 === "1111111111--" && keptFore && siteOut && ps.fore < 0 && ps.field > 0 && ts && endA && b11 === "11111111111-" && reT && ta != null && bits() === "111111111111" && ticks() === 12
+        && Math.abs(stop - tbxtEnd(C_WORLD, SC.P)) <= 1 && hint === "the tail stopped adding cells at hour " + (stop / 60).toFixed(1) + " (64 + 20 ln(1 − 0.50) = " + (tbxtEnd(C_WORLD, SC.P) / 60).toFixed(1) + ")");
 }
 
 /* ================= the finds, off the engine: what meets each and what does not ================= */
@@ -158,14 +166,23 @@ el("stageA").classList.remove("stage-locked"); Gates.A.open = true;
   cardsFinish();
   check("the animals: the mouse " + str(mouse.plan) + " is " + which(mouse.plan) + "; " + CARDS.map((c, i) => c.id + " " + str(own[i].plan) + " is " + which(own[i].plan)).join("; ") + "; each card is drawn from that same body",
         which(mouse.plan) === "none" && CARDS.every((c, i) => which(own[i].plan) === c.id && c.plan && str(c.plan) === str(own[i].plan)));
-  const near = CARDS.map((c, i) => { let n = 0, tot = 0; for (const d6 of (c.Pfull.t6 === 0 ? [0] : [-2, 0, 2])) for (const d10 of [-2, 0, 2]) { const t6 = c.Pfull.t6 + d6; tot++; if (which(relabel(own[i], t6, c.Pfull.t10 + d10)) === c.id) n++; } return n + " of " + tot; });
+  const near = CARDS.map((c, i) => { let n = 0, tot = 0; for (const d6 of (c.id === "snake" ? [-1, 0, 2] : [-2, 0, 2])) for (const d10 of [-2, 0, 2]) { const t6 = c.Pfull.t6 + d6; tot++; if (which(relabel(own[i], t6, c.Pfull.t10 + d10)) === c.id) n++; } return n + " of " + tot; });
   /* every pair of hours on the mouse's own Hes7: which animals a student reaches by the Hox genes alone */
-  const hoxOnly = {}; for (let t6 = 0; t6 <= 64; t6 += 2) for (let t10 = t6; t10 <= 64; t10 += 2) { const k = which(relabel(mouse, t6, t10)); hoxOnly[k] = (hoxOnly[k] || 0) + 1; }
+  const hoxOnly = {}; for (const site of [1, 0]) for (let t6 = 0; t6 <= 64; t6 += 2) for (let t10 = t6; t10 <= 64; t10 += 2) { const k = which(bodyPlan(mouse.w, Object.assign({}, mouse.P, { t6, t10, site }))); hoxOnly[k] = (hoxOnly[k] || 0) + 1; }
   /* and by Hes7 alone, the Hox hours left as the mouse's */
   const hesOnly = [{ i1: 0 }, { i1: 0, i2: 0 }, { i3: 0, hp: 11 }, { hp: 11 }, { hp: 6 }, { i1: 0, i2: 0, hp: 11 }, { i1: 0, i2: 0, i3: 0, hp: 8 }].map(P => { const g = grow(P); return JSON.stringify(P) + " " + g.plan.n + " vertebrae " + which(g.plan); });
-  const snakeLate = relabel(own[2], 0.5, CARDS[2].Pfull.t10);
-  check("each animal's window: two hours either way on each Hox gene (the snake's Hoxc6 is on from the start: at hour 0.5 a forelimb, " + (snakeLate.fore >= 0) + "), still that animal in " + near.join(", ") + " settings; the Hox genes alone on the mouse's Hes7 reach " + JSON.stringify(hoxOnly) + "; Hes7 alone: " + hesOnly.join("; "),
-        near.join() === "9 of 9,9 of 9,3 of 3" && snakeLate.fore >= 0 && hoxOnly.goose > 0 && !hoxOnly.lizard && !hoxOnly.snake && !Object.keys(hoxOnly).some(k => k.indexOf("+") >= 0) && hesOnly.every(s => / none$/.test(s)));
+  check("each animal's window: two hours either way on each Hox gene (the snake's Hoxc6 one earlier), still that animal in " + near.join(", ") + " settings; the Hox genes and Fgf10's site alone on the mouse's Hes7 reach " + JSON.stringify(hoxOnly) + "; Hes7 alone: " + hesOnly.join("; "),
+        near.join() === "9 of 9,9 of 9,9 of 9,9 of 9" && hoxOnly.goose > 0 && !hoxOnly.lizard && !hoxOnly.snake && !hoxOnly.ape && !Object.keys(hoxOnly).some(k => k.indexOf("+") >= 0) && hesOnly.every(s => / none$/.test(s)));
+  /* the snake's route: its own Hes7 with Fgf10's Tbx5 site in reaches no snake at any pair of hours; Hoxc6 from hour 0 (the
+     Hox code run forward over the body) gives no forelimb but no neck either */
+  let withSite = 0, pairs = 0; for (let t6 = 0; t6 <= 64; t6 += 1) for (let t10 = t6; t10 <= 64; t10 += 1) { pairs++; if (which(bodyPlan(own[2].w, Object.assign({}, own[2].P, { t6, t10, site: 1 }))).indexOf("snake") >= 0) withSite++; }
+  const fwd = bodyPlan(own[2].w, Object.assign({}, own[2].P, { t6: 0, site: 1 }));
+  check("the snake needs Fgf10's Tbx5 site out: with it in, " + withSite + " of " + pairs + " pairs of hours on the snake's Hes7 make the snake; Hoxc6 from hour 0 instead: " + str(fwd) + ", " + which(fwd),
+        withSite === 0 && fwd.fore < 0 && fwd.neck === 0 && which(fwd) === "none");
+  /* the ape's route: Tbxt alone on the mouse; the hour growth ends against its closed form */
+  const tb = [0.3, 0.4, 0.45, 0.5, 0.6, 0.65, 0.7, 0.8].map(sk => { const g = grow({ sk }); return { sk, g, end: g.w.tStop, cf: tbxtEnd(C_WORLD, g.P) }; });
+  check("Tbxt alone on the mouse: " + tb.map(x => x.sk + " stops at hour " + (x.end / 60).toFixed(1) + " (closed form " + (x.cf / 60).toFixed(1) + "), " + str(x.g.plan) + " " + which(x.g.plan)).join("; "),
+        tb.every(x => Math.abs(x.end - x.cf) <= 1) && tb.filter(x => which(x.g.plan) === "ape").map(x => x.sk).join() === "0.45,0.5,0.6,0.65" && tb.every(x => ["ape", "none"].includes(which(x.g.plan))) && grow({}).w.tStop === C_WORLD.T);
 }
 
 /* ================= the clock ================= */
@@ -204,7 +221,7 @@ const INNER_NARROW = HEAD + `
 const before = nFound();
 window.__l24reveal();
 const all = ["A", "B", "C"].every(K => Gates[K].open && Gates[K].done && !el("stage" + K).classList.contains("stage-locked") && el("solved" + K).classList.contains("shown"));
-check("the instructor's reveal: every stage open and every find filled (" + before + " before, " + nFound() + " after, " + ticks() + " circles, bits " + bits() + ")", before === 0 && all && nFound() === 11 && ticks() === 11 && bits() === "11111111111");
+check("the instructor's reveal: every stage open and every find filled (" + before + " before, " + nFound() + " after, " + ticks() + " circles, bits " + bits() + ")", before === 0 && all && nFound() === 12 && ticks() === 12 && bits() === "111111111111");
 const over = fits(); check("every canvas fits its panel (" + window.innerWidth + " wide)", over.length === 0, over.join(", "));
 say(bad ? ("FAILED " + bad) : "ALL BARS PASS"); say("RAN " + ran);
 L_.join(" ;; ");

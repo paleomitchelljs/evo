@@ -194,3 +194,43 @@ Nothing in the five covers:
   al. 1999; Scherz et al. 2004; Verheyden & Sun 2008; Bénazet et al. 2009 (the last named in the 2026-09-22 brief).
 
 Check each before it is cited on a page.
+
+## Development notes (`docs/refs/development/`, JM, 2026-11-27)
+
+JM moved 86 papers (`summarized/*.pdf`) and his summary of each (`notes/*.md`, same file names) here on 2026-11-27, "a
+variety of resources on vertebrate development", for the evo-devo lessons. Both folders are gitignored with the rest of
+`docs/refs/`; this section is the tracked record. File names read `YEAR_Author_Taxon_Stage_Topic`. The notes are JM's
+summaries (citation, question, approach, numbered findings, mechanism, teaching hooks, limitations, connections); quote
+from them, and check a paper before a number from it goes on a page.
+
+**Used by lesson 24, draft 4 (stage C; `docs/overhauls/lesson24_overhaul.md`):**
+
+- `2009_Woltering_SnakeCaecilian_Embryonic_AxialHoxCode` — Woltering et al. 2009, *Dev Biol* 332: 82-89. Corn snake and
+  caecilian keep colinear Hox expression; HoxA6 marks the first ribbed vertebra (pre-vertebra 4) in snake and lizard (a short
+  cryptic neck); HoxC10 is expressed in ribbed vertebrae (from ~pre-vertebra 200 of 238 in the corn snake) without stopping
+  ribs; Tbx5 is on along the whole pre-cloacal flank, no forelimb. Against Cohn & Tickle 1999's homogenised code. **Draft 3's
+  snake was Cohn & Tickle's; draft 4's is this paper's.**
+- `2017_Leal_Snakes_Embryonic_LimbLoss` — Leal & Cohn 2017 (review). Forelimbs lost first; forelimb loss as Tbx5 no longer
+  switching on Fgf10 (Tbx5 kept for the heart); trunk elongation by the clock's rate (Gomez et al. 2008), Oct4 kept longer,
+  Gdf11 later; hindlimb regression by the ZRS (Shh's limb enhancer) decaying (Kvon et al. 2016) — the last for lesson 25.
+- `2011_Duboc_Vertebrata_Embryonic_LimbInitiation` — Duboc & Logan 2011 (review). Hox + retinoic acid → Tbx5 (fore) / Tbx4
+  (hind) → Fgf10 → Fgf8 (the ridge), then the loop runs without Tbx; Hoxc6/c8 interlimb, Hoxc9-11 hindlimb; Pitx1 for
+  hindlimb shape; amphioxus Tbx4/5 can start a mouse limb (regulation, not protein, made paired fins).
+- `2021_Xia_Hominoid_Dev_TailLossAluTBXT` — Xia et al. 2021 (bioRxiv; *Nature* 2024). An AluY in TBXT intron 6 pairs with an
+  older Alu and makes part of the mRNA skip exon 6; mice making both forms lose or shorten the tail, incompletely; only the
+  short form gives neural-tube defects. **The Tbxt card.**
+- `2014_Papaioannou_Metazoa_Dev_TboxGeneFamilyPrimer` — Papaioannou 2014. T-box genes dose-sensitive: T/+ a short tail;
+  Tbx5/+ limb and heart (Holt-Oram); Tbx6 null, neural tube in place of somites.
+
+**Read, held for lesson 25 or later:** `2004_Shapiro_Stickleback_Embryonic_Pelvis` (Pitx1, pelvic loss, one major locus);
+`2015_Rice_Testudines_Embryonic_TurtleShell` (ribs under the carapacial ridge, an Fgf10 centre like the limb's; Hoxc6 lost
+in turtles); `2017_Esquerre_Pythonidae_Dev_AllometryHeterochrony`; the canalization set (`1942_Waddington`,
+`1991_Scharloo`, `2002_Meiklejohn`, `2002_SiegalBergman`, `2008_Bard`) and `2000_Bolker_Metazoa_Dev_Modularity` for
+mesoevolution; `2003_PiresdaSilva_Metazoa_Dev_SignalingPathways` (seven pathways, co-option);
+`2003_Agathon_Zebrafish_Gastrula_TailOrganizer` (BMP + Nodal + Wnt8 make a tail); `1992_Ordahl_Chick_Embryonic_SomiteMyogenicLineages`.
+
+The rest (eyes, gut, neural crest, cranial nerves, sex determination, placenta, teeth, left-right asymmetry, methods) is not
+on the body-plan and limb thread of 24-25; not read in full.
+
+Gaps above, now covered by a note: pythons' forelimbs (Cohn & Tickle 1999, via Woltering and Leal, who dispute it); Gomez et
+al. 2008 (via Leal). Still unchecked: Burke et al. 1995; Wellik & Capecchi 2003; Agarwal et al. 2003 (Tbx5 at Fgf10).
