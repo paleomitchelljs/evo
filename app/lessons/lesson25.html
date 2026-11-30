@@ -62,8 +62,7 @@
   ul.tasks li.done::before { content:"●"; color:#6f8a4a; }
   ul.tasks li .hint { display:block; color:var(--muted); font-size:12.5px; font-weight:400; }
   ul.tasks li.done .hint { color:#54703a; }
-  .solved-banner { margin-top:10px; padding:8px 12px; background:#e4efd4; border-left:3px solid #6f8a4a; border-radius:0 4px 4px 0; font-size:12.5px; color:#2e4410; display:none; }
-  .solved-banner.shown { display:block; }
+  .code-note { max-width:1300px; margin:22px auto 6px; padding:0 24px; font-size:13px; color:var(--muted); }
   .done-banner { display:none; max-width:1300px; margin:26px auto 0; padding:18px 22px;
                  background:#e4efd4; border:1px solid #6f8a4a; border-left:6px solid #6f8a4a; border-radius:6px; }
   .done-banner.shown { display:block; animation:pop .4s ease-out; }
@@ -84,28 +83,40 @@
   /* a gene card: the gene's name, the pattern it is drawn with, and its own expression steps as the controls */
   .gene h3 { text-transform:none; letter-spacing:0; font-size:15px; font-style:italic; color:var(--ink); display:flex; align-items:center; gap:8px; }
   .sw { display:inline-block; width:22px; height:12px; border:1px solid var(--ink); border-radius:2px; flex:0 0 auto; }
-  /* the five genes, each by a pattern as well as its colour: Fgf8 blue, Shh orange, Grem1 hatching, Bmp4 red dots, Sox9 ink */
+  /* the genes, each by a pattern as well as its colour: Fgf8 blue, Shh orange, Grem1 hatching, Bmp4 red dots, Sox9 ink, Gli3
+     grey; the two Hox genes by the tint of the region they make (Hoxa11 blue-grey, Hoxa13 pink), each with its own edge */
   .sw-fgf { background:var(--accent2); }
   .sw-shh { background:#e8730c; }
   .sw-grem { background:repeating-linear-gradient(45deg, #fff 0 3px, #1d1d1b 3px 4.2px); }
   .sw-bmp { background:radial-gradient(circle, #b23a48 0 1.3px, transparent 1.6px) 0 0 / 5px 5px, #fff; }
   .sw-sox { background:var(--ink); }
+  .sw-gli { background:var(--muted); }
+  .sw-h11 { background:var(--accent2-soft); border-style:dashed; }
+  .sw-h13 { background:var(--accent-soft); border-style:dotted; }
+  .gene .tbar i { font-style:italic; }
   .tbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 7px; font-size:13px; }
   .tbar:last-child { margin-bottom:0; }
   .tbar[hidden] { display:none; }
   .tbar label { display:flex; align-items:center; gap:8px; }
+  .tbar label > .info { min-width:92px; }
   .tbar input[type=range] { width:150px; accent-color:var(--accent2); }
   .tbar b { font:12.5px ui-monospace,Menlo,monospace; min-width:48px; display:inline-block; }
   .tbar.held { color:var(--muted); }
-  /* stage C's animals: each a limb this model grew at some setting; ○ until a finished limb is like it, then ● */
-  ul.tasks.animals li { padding-top:7px; padding-bottom:7px; }
+  /* stage B's skeletons: each a limb this model grew at some setting; click one to draw its outline; ○ until matched, then ● */
+  ul.tasks.animals li { padding-top:7px; padding-bottom:7px; cursor:pointer; border-radius:4px; }
+  ul.tasks.animals li:hover { background:#f7f5ee; }
+  ul.tasks.animals li.sel { background:#f4f2ec; box-shadow:inset 3px 0 0 var(--accent2); }
   ul.tasks.animals canvas { margin-top:4px; }
-  /* stage D: the map is clicked; the menu */
+  .match { font-size:13.5px; display:flex; flex-direction:column; gap:3px; }
+  .match .lab { display:inline-block; min-width:150px; color:var(--muted); }
+  .match .muted, .muted { color:var(--muted); }
+  /* stage C: the map is clicked; the menu */
   canvas.click { cursor:pointer; }
   .menu { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; margin:0; }
   .menu select { font-size:13px; padding:3px 4px; max-width:100%; }
 </style>
 </head>
+
 <body>
 <header>
   <h1>Lesson 25</h1>
@@ -113,23 +124,22 @@
 <div id="score-name" style="max-width:1300px; margin:16px auto 0; padding:0 24px;"></div>
 
 <nav class="toc" id="toc">
-  <a href="#stageA" id="tocA">A</a>
+  <a href="#stageA" id="tocA" class="locked">A</a>
   <a href="#stageB" id="tocB" class="locked">B</a>
   <a href="#stageC" id="tocC" class="locked">C</a>
-  <a href="#stageD" id="tocD" class="locked">D</a>
 </nav>
 
-<!-- ========== STAGE A — a limb bud that stops itself, part by part (the lecture: "Shh → Gremlin on → BMP off → FGF on → grow"; "Limb outgrows Shh diffusion range → circuit collapses → terminate"; JM, 2026-11-09: "through part by part manipulation"; Zuniga et al. 1999; Scherz et al. 2004; Bénazet et al. 2009) ========== -->
+<!-- ========== STAGE A — a limb, part by part: the tip's Fgf8, the Shh-Grem1-Bmp4 loop that stops it, the Hox hours that set its three regions (the lecture: "Shh → Gremlin on → BMP off → FGF on → grow"; "Limb outgrows Shh diffusion range → circuit collapses → terminate"; Zuniga et al. 1999; Scherz et al. 2004; Bénazet et al. 2009; Sanz-Ezquerro &amp; Tickle 2003) ========== -->
 <section class="stage stage-locked" id="stageA">
   <h2 class="stage-h">A</h2>
-  <div class="lock-banner">Locked — confirm your name above to begin.</div>
+  <div class="lock-banner">Confirm your name above to begin.</div>
   <div class="panel stage-intro">
-    <!-- DRAFT 3 (2026-11-10): goal, then controls, a basis for JM's dictation -->
+    <!-- DRAFT 4 (2026-11-28): goal, then controls, a basis for JM's dictation -->
     <div class="voice">
       <ul>
         <li>A limb bud on the side of an embryo, the body to the left. Cells along its tip make Fgf8, and while they do, the bud grows. It runs as you watch.</li>
-        <li>Its parts go in one at a time: Fgf8 at the tip; Bmp4, which shuts the tip's Fgf8 off; Grem1, which blocks Bmp4; Grem1 made only where Shh reaches.</li>
-        <li>Yours to set: how fast Fgf8, Shh and Grem1 are transcribed.</li>
+        <li>Its parts go in one at a time: Fgf8 at the tip; Bmp4, which shuts the tip off, and Grem1, which blocks Bmp4; Shh from its limb enhancer, the ZRS, so Grem1 is made as far as Shh reaches; Hoxa11 and Hoxa13 switching on at the tip, with Sox9 laying down bones.</li>
+        <li>Yours to set: how much Fgf8, Grem1 and Gli3 are made, how active the ZRS is, and the hours Hoxa11 and Hoxa13 switch on.</li>
       </ul>
     </div>
   </div>
@@ -137,8 +147,8 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>A limb bud seen from above, the body to the left, growing to the right. The ruler counts rows of cells from the body; its heavy stretch is the bud now. The hour in the corner is the time since the bud began.</span><span>Blue along the tip: the cells there making Fgf8. A dashed tip: they have stopped.</span><span>Orange: Shh, made by the patch of cells at the bud's back edge near the body and spreading from it; the dashed orange line is as far as it reaches. Hatching: Grem1, darker where there is more. Red dots: Bmp4 that Grem1 has not blocked.</span><span>▾ marks where the tip was every 5 hours. The bar at the top right is Bmp4 at the tip; past the mark, the tip's Fgf8 shuts off.</span></span></span>
-        <canvas id="A_bud" width="760" height="340"></canvas>
+        <span class="info corner" tabindex="0"><span class="tip"><span>A limb bud seen from above, the body to the left, growing to the right. The ruler counts rows of cells from the body. The hour in the corner is the time since the bud began.</span><span>Blue along a tip: cells making Fgf8. Dashed: they have stopped.</span><span>Orange: the patch of cells making Shh, at the back edge; the dashed orange line is as far as Shh reaches. Hatching: Grem1, darker where there is more. Red dots: Bmp4 that Grem1 has not blocked.</span><span>Under the ruler, the cells by the Hox gene on when they were laid down: before Hoxa11 (Meis), Hoxa11, Hoxa13. Black: bones, where Sox9 is on. A gap across a digit is a joint.</span><span>The bar at the top right is Bmp4 at the tip; past the mark, the tip stops.</span></span></span>
+        <canvas id="A_limb" width="760" height="350"></canvas>
         <div class="buttons">
           <button type="button" class="ghost" id="A_re">↺ start again</button>
           <label><input type="checkbox" id="A_fast"> fast</label>
@@ -148,36 +158,33 @@
       <div class="panel">
         <h3><span class="info" tabindex="0">Parts<span class="tip"><span>The bud starts with its first part alone. <b>Add the next part</b> puts in the next one; a tick box switches a part off and on again.</span><span>Adding or switching a part starts the bud again.</span></span></span></h3>
         <div class="parts" id="A_parts">
-          <label class="part"><input type="checkbox" id="A_p1" checked disabled> The cells along the tip transcribe Fgf8; while they do, the bud grows.</label>
-          <label class="part" hidden><input type="checkbox" id="A_p2"> Bmp4 is made through the bud; at the tip it shuts the tip's Fgf8 off for good.</label>
-          <label class="part" hidden><input type="checkbox" id="A_p3"> Grem1 is made through the bud; its protein blocks Bmp4.</label>
-          <label class="part" hidden><input type="checkbox" id="A_p4"> Grem1 is made only where Shh reaches, and thins out beyond.</label>
+          <label class="part"><input type="checkbox" id="A_p1" checked disabled> The cells along the tip make Fgf8; while they do, the bud grows.</label>
+          <label class="part" hidden><input type="checkbox" id="A_p2"> Bmp4 is made through the bud and shuts the tip off; Grem1, made near the body, blocks Bmp4.</label>
+          <label class="part" hidden><input type="checkbox" id="A_p3"> The ZRS switches Shh on at the back edge; Grem1 is made as far as Shh reaches.</label>
+          <label class="part" hidden><input type="checkbox" id="A_p4"> Hoxa11, then Hoxa13, switch on at the tip; Sox9 lays down bones in the cells left behind.</label>
         </div>
         <div class="buttons"><button type="button" id="A_add">Add the next part</button></div>
       </div>
     </div>
     <div class="col">
       <div class="panel gene">
-        <h3><span class="sw sw-fgf"></span>Fgf8</h3>
-        <div class="tbar" id="A_fRow"><label><span class="info" tabindex="0">Fgf8 transcription<span class="tip"><span>Fgf8 is transcribed in the cells along the bud's tip. Its protein keeps the cells under the tip dividing, so the bud grows while the tip makes it: 1.8 rows of cells an hour at ×1.</span></span></span> <input type="range" id="A_f" min="0" max="8" step="1" value="4"></label><b id="A_fV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-shh"></span>Shh</h3>
-        <div class="tbar" id="A_shRow"><label><span class="info" tabindex="0">Shh transcription<span class="tip"><span>Shh is transcribed in a patch of cells at the back edge of the bud, near the body. Its protein spreads out from there; with more of it, it reaches farther, and the bud's end is wider.</span><span>Held until Shh is in the model.</span></span></span> <input type="range" id="A_sh" min="0" max="16" step="1" value="9"></label><b id="A_shV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-grem"></span>Grem1</h3>
-        <div class="tbar" id="A_grRow"><label><span class="info" tabindex="0">Grem1 transcription<span class="tip"><span>Grem1 protein binds Bmp4 and blocks it. Bmp4 at the tip that is not blocked shuts the tip's Fgf8 off.</span><span>Held until Grem1 is in the model.</span></span></span> <input type="range" id="A_gr" min="0" max="8" step="1" value="4"></label><b id="A_grV"></b></div>
+        <div class="tbar" id="A_fRow"><span class="sw sw-fgf"></span><label><span class="info" tabindex="0"><i>Fgf8</i> in the tip<span class="tip"><span>How much Fgf8 the cells along the tip make. Its protein keeps the cells under the tip dividing: the bud grows 1.8 rows of cells an hour at ×1.</span></span></span> <input type="range" id="A_f" min="0" max="10" step="1" value="5"></label><b id="A_fV"></b></div>
+        <div class="tbar" id="A_grRow"><span class="sw sw-grem"></span><label><span class="info" tabindex="0"><i>Grem1</i><span class="tip"><span>How much Grem1 is made. Its protein binds Bmp4 and blocks it; Bmp4 at the tip that is not blocked stops the tip.</span><span>Held until Bmp4 and Grem1 are in the model.</span></span></span> <input type="range" id="A_gr" min="0" max="8" step="1" value="4"></label><b id="A_grV"></b></div>
+        <div class="tbar" id="A_zrsRow"><span class="sw sw-shh"></span><label><span class="info" tabindex="0"><i>Shh</i>'s ZRS<span class="tip"><span>The ZRS is a stretch of DNA, far from the Shh gene, that switches Shh on in the limb and nowhere else. Its activity sets how much Shh the back edge makes: at 0 the limb makes none.</span><span>With more Shh it reaches farther, and the Hoxa13 region is wider.</span><span>Held until Shh is in the model.</span></span></span> <input type="range" id="A_zrs" min="0" max="12" step="1" value="9"></label><b id="A_zrsV"></b></div>
+        <div class="tbar" id="A_gliRow"><span class="sw sw-gli"></span><label><span class="info" tabindex="0"><i>Gli3</i><span class="tip"><span>How much Gli3 is made. Shh turns Gli3 from a blocker into a helper; where Gli3 still blocks, digits are spaced farther apart. Less Gli3: more, narrower digits.</span><span>Held until the Hox genes and Sox9 are in the model.</span></span></span> <input type="range" id="A_gli" min="0" max="7" step="1" value="4"></label><b id="A_gliV"></b></div>
+        <div class="tbar" id="A_h11Row"><span class="sw sw-h11"></span><label><span class="info" tabindex="0"><i>Hoxa11</i> on at<span class="tip"><span>The hour Hoxa11 switches on in the cells at the tip. Cells the tip leaves behind before then make the Meis region (one bone); after it, the Hoxa11 region (two bones).</span><span>Held until the Hox genes and Sox9 are in the model.</span></span></span> <input type="range" id="A_h11" min="0" max="80" step="1" value="20"></label><b id="A_h11V"></b></div>
+        <div class="tbar" id="A_h13Row"><span class="sw sw-h13"></span><label><span class="info" tabindex="0"><i>Hoxa13</i> on at<span class="tip"><span>The hour Hoxa13 switches on at the tip. From then on the tip splits into one tip for each digit, each making Fgf8 on its own, and a joint forms across a digit for every 2 hours its tip keeps growing.</span><span>Held until the Hox genes and Sox9 are in the model.</span></span></span> <input type="range" id="A_h13" min="0" max="80" step="1" value="36"></label><b id="A_h13V"></b></div>
       </div>
       <div class="panel">
-        <h3>To finish</h3>
+        <h3>To find</h3>
         <ul class="tasks" id="tasksA">
           <li data-task="stop">A bud that grows, then stops itself</li>
-          <li data-task="longer">One that stops longer than with every gene at ×1 <span class="hint" id="A_longer_now"></span></li>
-          <li data-task="shorter">One that stops shorter than with every gene at ×1</li>
-          <li data-task="sooner">The length it has at ×1, reached sooner <span class="hint" id="A_sooner_now"></span></li>
+          <li data-task="longer">One that stops at least 5 rows longer than at the start <span class="hint" id="A_longer_now"></span></li>
+          <li data-task="bones">Nine bones or more in a digit</li>
+          <li data-task="long">Bones in the Hoxa13 region half again as long as at the start <span class="hint" id="A_long_now"></span></li>
+          <li data-task="six">Six digits or more</li>
+          <li data-task="none">A limb with no digits at all</li>
         </ul>
-        <div class="solved-banner" id="solvedA">Stage B is open.</div>
       </div>
     </div>
   </div>
@@ -190,17 +197,17 @@
   </div>
 </section>
 
-<!-- ========== STAGE B — digits: Sox9 in the cells the tip leaves behind, joints by the time the tip keeps growing, Bmp4 between the digits (Raspopovic et al. 2014; Sanz-Ezquerro &amp; Tickle 2003; Merino et al. 1999; Cooper et al. 2014) ========== -->
+<!-- ========== STAGE B — six skeletons: an outline under the limb, the limb grown over it, each bone scored (JM, 2026-11-28: "a set of skeleton layouts of limbs with different digit numbers and phalangeal counts (two toed skinks, ichythyosaues, plesiosaurs, humans, bats, birds) and different lengths where students adjust regulatory elements to watch a short animation of a limb developing ontop of the outline &amp; then the match is assessed as the final form relative to the skeletal outline"; Shapiro et al. 2003; Richardson &amp; Oelschläger 2002; Weatherbee et al. 2006; Leal &amp; Cohn 2017) ========== -->
 <section class="stage stage-locked" id="stageB">
   <h2 class="stage-h">B</h2>
-  <div class="lock-banner">Finish Stage A to unlock this section.</div>
+  <div class="lock-banner">Confirm your name above to begin.</div>
   <div class="panel stage-intro">
-    <!-- DRAFT 3 (2026-11-10): goal, then controls, a basis for JM's dictation -->
+    <!-- DRAFT 4 (2026-11-28): goal, then controls, a basis for JM's dictation -->
     <div class="voice">
       <ul>
-        <li>Stage A's bud with every part in. As the tip grows away, the cells it leaves behind switch Sox9 on in stripes, row by row, and where Sox9 is on, cartilage forms.</li>
-        <li>The parts go in one at a time: Sox9 in the cells the tip leaves behind; joints, one for every 4.2 hours the tip keeps growing; Bmp4 made between the digits, where it makes cells die.</li>
-        <li>Yours to set: how fast Fgf8, Shh and Grem1 are transcribed, and Bmp4 between the digits.</li>
+        <li>Stage A's limb with every part in. Six skeletons, each one grown by this same model at some setting of the six controls. Pick one and its outline is drawn in grey.</li>
+        <li>Each change grows the limb again over the outline. When it stops, every bone is checked against the outline's: the same number of digits, with four bones in five lining up, is a match.</li>
+        <li>Yours to set: the same six as stage A.</li>
       </ul>
     </div>
   </div>
@@ -208,52 +215,38 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>The limb seen from above, the body to the left, a column of cells for each row the tip has left behind. Black: cells with Sox9 on, which make cartilage.</span><span>Blue along the tip: the cells there still making Fgf8.</span><span>A joint is a gap across a digit. Dashed outlines: tissue and digits lost to cell death.</span><span>Under the limb, each part counted. The ruler counts rows of cells from the body; its heavy stretch is the limb now.</span></span></span>
-        <canvas id="B_limb" width="760" height="350"></canvas>
+        <span class="info corner" tabindex="0"><span class="tip"><span>Grey with a dashed edge: the outline's bones. Over them, the limb growing now, its bones black while it grows.</span><span>When it stops: a bone that lines up with one of the outline's is green; one that does not is red with white stripes; an outline bone nothing lines up with gets a red dashed edge.</span><span>A bone lines up when its length is within a quarter of the outline bone's and it starts within an eighth of the outline limb's length of where that bone starts.</span><span>A match: the same number of digits as the outline, and four of every five bones lining up.</span><span>Under the ruler, the Meis, Hoxa11 and Hoxa13 regions: the outline's above, this limb's below.</span></span></span>
+        <canvas id="B_limb" width="760" height="360"></canvas>
         <div class="buttons">
-          <button type="button" class="ghost" id="B_re">↺ start again</button>
+          <button type="button" class="ghost" id="B_re">↺ grow again</button>
           <label><input type="checkbox" id="B_fast"> fast</label>
           <label><input type="checkbox" id="B_pause"> pause</label>
         </div>
       </div>
       <div class="panel">
-        <h3><span class="info" tabindex="0">Parts<span class="tip"><span><b>Add the next part</b> puts in the next one; a tick box switches a part off and on again.</span><span>Adding or switching a part grows the limb again.</span></span></span></h3>
-        <div class="parts" id="B_parts">
-          <label class="part"><input type="checkbox" id="B_p1" checked disabled> The bud of stage A grows and stops itself.</label>
-          <label class="part" hidden><input type="checkbox" id="B_p2"> The cells the tip leaves behind switch Sox9 on in stripes; cartilage forms where it is on.</label>
-          <label class="part" hidden><input type="checkbox" id="B_p3"> A joint forms across the digits for every 4.2 hours the tip keeps growing.</label>
-          <label class="part" hidden><input type="checkbox" id="B_p4"> Bmp4 is made between the digits and makes the cells there die.</label>
-        </div>
-        <div class="buttons"><button type="button" id="B_add">Add the next part</button></div>
+        <h3>This limb and the outline</h3>
+        <div class="match" id="B_match"></div>
       </div>
     </div>
     <div class="col">
       <div class="panel gene">
-        <h3><span class="sw sw-fgf"></span>Fgf8</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Fgf8 transcription<span class="tip"><span>Fgf8 is transcribed along the tip; the bud grows while the tip makes it.</span><span>A change made after the limb has stopped grows it again.</span></span></span> <input type="range" id="B_f" min="0" max="8" step="1" value="4"></label><b id="B_fV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-shh"></span>Shh</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Shh transcription<span class="tip"><span>Shh is transcribed at the back edge of the bud, near the body; with more of it, it reaches farther, and the bud's end is wider.</span></span></span> <input type="range" id="B_sh" min="0" max="16" step="1" value="9"></label><b id="B_shV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-grem"></span>Grem1</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Grem1 transcription<span class="tip"><span>Grem1 is made where Shh reaches; its protein blocks Bmp4, which would shut the tip's Fgf8 off.</span></span></span> <input type="range" id="B_gr" min="0" max="8" step="1" value="4"></label><b id="B_grV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-bmp"></span>Bmp4</h3>
-        <div class="tbar" id="B_bmRow"><label><span class="info" tabindex="0">Bmp4 transcription between the digits<span class="tip"><span>Bmp4 transcribed in the cells between the digits makes them die once the limb has stopped. Less of it, and the cells between the digits live. More, and cells die inward from the limb's two edges, taking the digits there; the middle one or two always stay.</span><span>It acts on a finished limb at once. Held until it is in the model.</span></span></span> <input type="range" id="B_bm" min="0" max="9" step="1" value="5"></label><b id="B_bmV"></b></div>
+        <div class="tbar"><span class="sw sw-fgf"></span><label><span class="info" tabindex="0"><i>Fgf8</i> in the tip<span class="tip"><span>How much Fgf8 the tip makes: how fast it grows (1.8 rows an hour at ×1).</span></span></span> <input type="range" id="B_f" min="0" max="10" step="1" value="5"></label><b id="B_fV"></b></div>
+        <div class="tbar"><span class="sw sw-grem"></span><label><span class="info" tabindex="0"><i>Grem1</i><span class="tip"><span>How much Grem1 is made; it blocks Bmp4, which stops the tip.</span></span></span> <input type="range" id="B_gr" min="0" max="8" step="1" value="4"></label><b id="B_grV"></b></div>
+        <div class="tbar"><span class="sw sw-shh"></span><label><span class="info" tabindex="0"><i>Shh</i>'s ZRS<span class="tip"><span>The ZRS, Shh's limb enhancer: how active it is. At 0 the limb makes no Shh.</span></span></span> <input type="range" id="B_zrs" min="0" max="12" step="1" value="9"></label><b id="B_zrsV"></b></div>
+        <div class="tbar"><span class="sw sw-gli"></span><label><span class="info" tabindex="0"><i>Gli3</i><span class="tip"><span>How much Gli3 is made: less, and digits are narrower and more of them.</span></span></span> <input type="range" id="B_gli" min="0" max="7" step="1" value="4"></label><b id="B_gliV"></b></div>
+        <div class="tbar"><span class="sw sw-h11"></span><label><span class="info" tabindex="0"><i>Hoxa11</i> on at<span class="tip"><span>The hour Hoxa11 switches on at the tip: the end of the Meis region.</span></span></span> <input type="range" id="B_h11" min="0" max="80" step="1" value="20"></label><b id="B_h11V"></b></div>
+        <div class="tbar"><span class="sw sw-h13"></span><label><span class="info" tabindex="0"><i>Hoxa13</i> on at<span class="tip"><span>The hour Hoxa13 switches on at the tip: the end of the Hoxa11 region; digits and their joints from here.</span></span></span> <input type="range" id="B_h13" min="0" max="80" step="1" value="36"></label><b id="B_h13V"></b></div>
       </div>
       <div class="panel">
-        <h3>To finish</h3>
-        <ul class="tasks" id="tasksB">
-          <li data-task="six">Six digits or more</li>
-          <li data-task="few">Three digits or fewer, none lost to cell death</li>
-          <li data-task="carved">Three digits or fewer, from five or more laid down</li>
-          <li data-task="web">A web between the digits</li>
-          <li data-task="bones">Six bones or more in a digit</li>
+        <h3><span class="info" tabindex="0">To find: match each<span class="tip"><span>Click a skeleton to draw its outline under the limb.</span><span>Each was grown by this model; what is like the animal and what is not is under its name.</span></span></span></h3>
+        <ul class="tasks animals" id="tasksB">
+          <li data-task="skink" tabindex="0" role="button"><span class="info" tabindex="0">a two-toed skink<span class="tip"><span>Hemiergis quadrilineata, an Australian skink with two digits on each foot. Its relatives with fewer digits make Shh for a shorter time while the limb grows (Shapiro et al. 2003).</span><span>Here: 2 digits, 4 bones in each.</span></span></span><canvas id="B_cv0" width="440" height="84"></canvas></li>
+          <li data-task="ichthyosaur" tabindex="0" role="button"><span class="info" tabindex="0">an ichthyosaur<span class="tip"><span>A Jurassic marine reptile's front fin: a short upper bone, short discs below it, and rows of many small bones, with digits added at the back (Stenopterygius has no digit I).</span><span>Here: 7 digits, 11 or 12 bones in each.</span></span></span><canvas id="B_cv1" width="440" height="84"></canvas></li>
+          <li data-task="plesiosaur" tabindex="0" role="button"><span class="info" tabindex="0">a plesiosaur<span class="tip"><span>A marine reptile's flipper: five digits, each with extra bones (hyperphalangy), and a very short Hoxa11 region.</span><span>Here: 5 digits, 8 or 9 bones in each.</span></span></span><canvas id="B_cv2" width="440" height="84"></canvas></li>
+          <li data-task="human" tabindex="0" role="button"><span class="info" tabindex="0">a human<span class="tip"><span>The arm: one upper bone, two below, five digits with 2, 3, 3, 3 and 3 bones past the palm.</span><span>Here the same: 3, 4, 4, 4, 4 bones in the digits, counting the one in the palm.</span></span></span><canvas id="B_cv3" width="440" height="84"></canvas></li>
+          <li data-task="bat" tabindex="0" role="button"><span class="info" tabindex="0">a bat<span class="tip"><span>The wing: a long forearm and very long digits, each a palm bone and only one to three more. A bat's web keeps Grem1 (Weatherbee et al. 2006).</span><span>Here: 5 digits, 4 long bones in each.</span></span></span><canvas id="B_cv4" width="440" height="84"></canvas></li>
+          <li data-task="bird" tabindex="0" role="button"><span class="info" tabindex="0">a bird<span class="tip"><span>The wing: three digits with few bones (1, 2 and 1 past the palm in most birds) on a long upper bone and forearm.</span><span>Here: 3 digits, 3 bones in each.</span></span></span><canvas id="B_cv5" width="440" height="84"></canvas></li>
         </ul>
-        <div class="solved-banner" id="solvedB">Stage C is open.</div>
       </div>
     </div>
   </div>
@@ -266,17 +259,17 @@
   </div>
 </section>
 
-<!-- ========== STAGE C — animals: the same four genes, five limbs (JM, 2026-11-09: "the differences in horses and ichthyosaurs and bats and humans and skinks of sorts"; Shapiro et al. 2003; Cooper et al. 2014; Weatherbee et al. 2006; Richardson &amp; Oelschläger 2002) ========== -->
+<!-- ========== STAGE C — the map and clades: ZRS x Gli3 -> digits, grown by stage A's limb; clades walking it (JM, 2026-11-07: "some traits are more likely to involve repeatedly &amp; within certain groups"; Lec 29: "Theoretical morphospace vast; realized morphospace patchy"; lesson 23's species; Leal &amp; Cohn 2017: the ZRS decaying across snakes) ========== -->
 <section class="stage stage-locked" id="stageC">
   <h2 class="stage-h">C</h2>
-  <div class="lock-banner">Finish Stage B to unlock this section.</div>
+  <div class="lock-banner">Confirm your name above to begin.</div>
   <div class="panel stage-intro">
-    <!-- DRAFT 3 (2026-11-10): goal, then controls, a basis for JM's dictation -->
+    <!-- DRAFT 4 (2026-11-28): goal, then controls, a basis for JM's dictation -->
     <div class="voice">
       <ul>
-        <li>Stage B's limb with every part in. It starts as a human arm.</li>
-        <li>Five limbs, each grown by this same model at some setting of the four genes. Build any four.</li>
-        <li>Yours to set: how fast Fgf8, Shh and Grem1 are transcribed, and Bmp4 between the digits.</li>
+        <li>The map: the digits stage A's limb ends with at each pair of ZRS and Gli3 levels, the other four at the start's settings.</li>
+        <li>Clades of species, each species a limb on the map. Every step a species' ZRS and Gli3 change a little, and its digits are what the map gives there. Species split and are lost.</li>
+        <li>Yours to set: the cell a founding species starts from (click it), and which limbs split more often.</li>
       </ul>
     </div>
   </div>
@@ -284,42 +277,37 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>Stage B's limb: black where Sox9 is on, blue along the tip while it makes Fgf8, gaps for joints, dashed outlines for what cell death removed.</span><span>A change made after the limb has stopped grows it again; Bmp4 between the digits acts on it at once.</span></span></span>
-        <canvas id="C_limb" width="760" height="350"></canvas>
+        <span class="info corner" tabindex="0"><span class="tip"><span>Across: how active the ZRS is. Up: how much Gli3 is made. Each cell: the digits a limb grown at those levels has (the number; darker for more). 0: the limb stopped before Hoxa13 switched on.</span><span>Click a cell: its limb is drawn below, and a species with that limb founds the clades. A dot for each living species of clade 1, where it is now.</span></span></span>
+        <canvas id="C_map" class="click" width="760" height="270"></canvas>
+        <canvas id="C_limb" width="760" height="140"></canvas>
+      </div>
+      <div class="panel">
+        <span class="info corner" tabindex="0"><span class="tip"><span>Clade 1: each line a species from the step it split off, shaded by its digits (the key at the right), its shade changing where its digits change; a dot marks each change. ×: a species lost.</span></span></span>
+        <canvas id="C_tree" width="760" height="280"></canvas>
         <div class="buttons">
           <button type="button" class="ghost" id="C_re">↺ start again</button>
           <label><input type="checkbox" id="C_fast"> fast</label>
           <label><input type="checkbox" id="C_pause"> pause</label>
         </div>
       </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-fgf"></span>Fgf8</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Fgf8 transcription<span class="tip"><span>Fgf8 is transcribed along the tip; the bud grows while the tip makes it.</span></span></span> <input type="range" id="C_f" min="0" max="8" step="1" value="4"></label><b id="C_fV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-shh"></span>Shh</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Shh transcription<span class="tip"><span>Shh is transcribed at the back edge of the bud, near the body; with more of it, it reaches farther, and the bud's end is wider.</span></span></span> <input type="range" id="C_sh" min="0" max="16" step="1" value="9"></label><b id="C_shV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-grem"></span>Grem1</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Grem1 transcription<span class="tip"><span>Grem1 is made where Shh reaches; its protein blocks Bmp4, which would shut the tip's Fgf8 off.</span></span></span> <input type="range" id="C_gr" min="0" max="8" step="1" value="4"></label><b id="C_grV"></b></div>
-      </div>
-      <div class="panel gene">
-        <h3><span class="sw sw-bmp"></span>Bmp4</h3>
-        <div class="tbar"><label><span class="info" tabindex="0">Bmp4 transcription between the digits<span class="tip"><span>Bmp4 between the digits makes the cells there die once the limb has stopped: less, and they live; more, and cell death eats in from the two edges.</span></span></span> <input type="range" id="C_bm" min="0" max="9" step="1" value="5"></label><b id="C_bmV"></b></div>
-      </div>
     </div>
     <div class="col">
       <div class="panel">
-        <h3><span class="info" tabindex="0">To finish: any four<span class="tip"><span>Each limb here was grown by this model at some setting of the four genes, drawn the same way, to the same scale.</span><span>A finished limb like it fills its circle: the same digits kept and lost, the web or none, about as long, about as many bones in a digit.</span></span></span></h3>
-        <ul class="tasks animals" id="tasksC">
-          <li data-task="skink">a skink<canvas id="C_cv0" width="440" height="80"></canvas></li>
-          <li data-task="horse">a horse<canvas id="C_cv1" width="440" height="80"></canvas></li>
-          <li data-task="camel">a camel<canvas id="C_cv2" width="440" height="80"></canvas></li>
-          <li data-task="bat">a bat<canvas id="C_cv3" width="440" height="80"></canvas></li>
-          <li data-task="ichthyosaur">an ichthyosaur<canvas id="C_cv4" width="440" height="80"></canvas></li>
+        <h3><span class="info" tabindex="0">Splitting<span class="tip"><span>Each step a species splits with chance .05 (less as its clade nears 40 species) and is lost with chance .015; never the clade's last. Its ZRS and Gli3 move a normal step of .04 of a cell each step.</span><span>A species whose limb is the kind chosen here splits six times as often. A change acts on the clades as they run.</span></span></span></h3>
+        <div class="menu"><label for="C_fav">which limbs split more often</label>
+          <select id="C_fav"><option value="0">none</option><option value="1">three digits or fewer</option><option value="2">six digits or more</option></select></div>
+      </div>
+      <div class="panel">
+        <span class="info corner" tabindex="0"><span class="tip"><span>All 16 clades from the same founder, a bar each: its living species split by their digits, shaded and numbered.</span></span></span>
+        <canvas id="C_clades" width="500" height="390"></canvas>
+      </div>
+      <div class="panel">
+        <h3>To find</h3>
+        <ul class="tasks" id="tasksC">
+          <li data-task="lineages">Digit number changing in four lineages or more <span class="hint" id="C_lineages_now"></span></li>
+          <li data-task="still">Twelve species, and no change in digits <span class="hint" id="C_still_now"></span></li>
+          <li data-task="lost">A species with no digits, from a founder with some</li>
         </ul>
-        <div class="solved-banner" id="solvedC">Stage D is open.</div>
       </div>
     </div>
   </div>
@@ -332,72 +320,11 @@
   </div>
 </section>
 
-<!-- ========== STAGE D — the map and clades: Shh x Bmp4 between the digits -> digits, read off the engine; clades walking it (JM, 2026-11-07: "some traits are more likely to involve repeatedly &amp; within certain groups"; Lec 29: "Theoretical morphospace vast; realized morphospace patchy"; lesson 23's species) ========== -->
-<section class="stage stage-locked" id="stageD">
-  <h2 class="stage-h">D</h2>
-  <div class="lock-banner">Finish Stage C to unlock this section.</div>
-  <div class="panel stage-intro">
-    <!-- DRAFT 3 (2026-11-10): goal, then controls, a basis for JM's dictation -->
-    <div class="voice">
-      <ul>
-        <li>The map: the digits stage C's limb ends with at each pair of Shh and Bmp4 levels, Fgf8 and Grem1 at ×1.</li>
-        <li>Clades of species, each species a limb on the map. Every step a species' Shh and Bmp4 change a little, and its digits are what the map gives there. Species split and are lost.</li>
-        <li>Yours to set: the cell a founding species starts from (click it), and which limbs split more often.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="stage-body grid">
-    <div class="col">
-      <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>Across: how fast Shh is transcribed. Up: Bmp4 between the digits. Each cell: the digits a limb grown at those levels keeps (the number; darker for more), and one ✗ for each digit lost to cell death.</span><span>Click a cell: its limb is drawn below, and a species with that limb founds the clades. A dot for each living species of clade 1, where it is now.</span></span></span>
-        <canvas id="D_map" class="click" width="760" height="300"></canvas>
-        <canvas id="D_limb" width="760" height="150"></canvas>
-      </div>
-      <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>Clade 1: each line a species from the step it split off, shaded by its digits (the key at the right), its shade changing where its digits change; a dot marks each change. Dashed where it has digits lost to cell death. ×: a species lost.</span></span></span>
-        <canvas id="D_tree" width="760" height="280"></canvas>
-        <div class="buttons">
-          <button type="button" class="ghost" id="D_re">↺ start again</button>
-          <label><input type="checkbox" id="D_fast"> fast</label>
-          <label><input type="checkbox" id="D_pause"> pause</label>
-        </div>
-      </div>
-    </div>
-    <div class="col">
-      <div class="panel">
-        <h3><span class="info" tabindex="0">Splitting<span class="tip"><span>Each step a species splits with chance .05 (less as its clade nears 40 species) and is lost with chance .015; never the clade's last. Its Shh and Bmp4 move a normal step of .04 of a cell each step.</span><span>A species whose limb is the kind chosen here splits six times as often. A change acts on the clades as they run.</span></span></span></h3>
-        <div class="menu"><label for="D_fav">which limbs split more often</label>
-          <select id="D_fav"><option value="0">none</option><option value="1">three digits or fewer</option><option value="2">six digits or more</option></select></div>
-      </div>
-      <div class="panel">
-        <span class="info corner" tabindex="0"><span class="tip"><span>All 16 clades from the same founder, a bar each: its living species split by their digits, shaded and numbered. ✗ over a clade: a digit has been lost to cell death in it.</span></span></span>
-        <canvas id="D_clades" width="500" height="390"></canvas>
-      </div>
-      <div class="panel">
-        <h3>To finish</h3>
-        <ul class="tasks" id="tasksD">
-          <li data-task="lineages">Digit number changing in four lineages or more <span class="hint" id="D_lineages_now"></span></li>
-          <li data-task="still">Twelve species, and no change in digits <span class="hint" id="D_still_now"></span></li>
-          <li data-task="lost">A digit lost to cell death, arising in the clade</li>
-        </ul>
-        <div class="solved-banner" id="solvedD">That is the last stage.</div>
-      </div>
-    </div>
-  </div>
-  <div class="stage-body tail">
-    <details class="panel rcode">
-      <summary>R code</summary>
-      <button id="D_dl" class="code-dl">Download .R</button>
-<pre class="code" id="codeD"></pre>
-    </details>
-  </div>
-</section>
-
 <div class="done-banner" id="done-banner">
   <h2>Good job!</h2>
-  <p>That is all of Lesson 25. Your completion code is below — copy it and hand it in.</p>
+  <p>That is everything in Lesson 25 found. Your code below has all of it.</p>
 </div>
+<p class="code-note">Every stage opens when you confirm your name; do them in any order. Your code appears here at your first find and is made again at each find after it.</p>
 <div id="score-final" style="max-width:1300px; margin:0 auto; padding:0 24px 40px;"></div>
 
 <script src="../assets/quiz.js"></script>
@@ -406,42 +333,27 @@
 <script src="../assets/hover.js"></script>
 <script>
 /* =====================================================================
-   LESSON 25 — limbs: five named genes grow a limb, and clades walk the
-   limbs they can make. Draft 3 (2026-11-10). JM, 2026-11-09, on draft 2:
-   "The goal is to give students compelling interactives that let them
-   build a deep intuition for how gene regulatory networks and individual
-   loci interact to form a diverse array of morphologies with small
-   changes"; "The students have no developmental background, so I'd like
-   to keep the number of loci small ... but I want this to empower them
-   to explore how diverse bodies and limb forms (like the differences in
-   horses and ichthyosaurs and bats and humans and skinks of sorts)";
-   "through part by part manipulation—build an understanding of the
-   system"; "The current ones feel unengaging and the genetic controls too
-   abstract. I also fear we've continued our drift towards assessing
-   students relative to building understanding in the students"; "While
-   loci small, I do want them named clearly, though". Still standing from
-   2026-11-07: "I don't think we need or want any line plots, though more
-   embryo-shaped visualizations would be ideal. I want them to set values
-   for core genes and modify expression levels and watch what happens";
-   "instead of embryological terms like hand plate we should use more
-   genetic-developmental terms"; "purely modulating the expression of
-   different genes is what I'm after". Plan, measurements, sources, what
-   is stylised: docs/overhauls/lesson25_overhaul.md (draft 3).
+   LESSON 25 — limbs: a few named genes grow a limb, six skeletons to
+   match, and clades walking the map of what the genes make. Draft 4
+   (2026-11-28). JM, 2026-11-28: "I'm envisioning a set of skeleton
+   layouts of limbs with different digit numbers and phalangeal counts
+   (two toed skinks, ichythyosaues, plesiosaurs, humans, bats, birds) and
+   different lengths where students adjust regulatory elements to watch a
+   short animation of a limb developing ontop of the outline & then the
+   match is assessed as the final form relative to the skeletal outline".
+   The same day, on lesson 24: no stage gates, the code made again at each
+   find; a gene switched on or off at a site (an enhancer) is modulating
+   its expression. Standing from 2026-11-07 and -09: named genes, few;
+   embryo-shaped pictures, no line plots; regions named by genes, not by
+   embryology; "purely modulating the expression of different genes";
+   "through part by part manipulation". Plan, measurements, sources, what
+   is stylised: docs/overhauls/lesson25_overhaul.md (draft 4).
 
-   What changed from draft 2. The limb moved here from lesson 24 (its
-   draft-2 stages D and E) and is grown live: no Go and no targets; a
-   control acts on the growing limb; parts go in one at a time and can be
-   switched off again; each gene's card holds that gene's transcription.
-   A stage ends on a short list of things to find; the page notices each
-   one off the running model and nothing reports a miss. Five genes are
-   named: Fgf8, Shh, Grem1, Bmp4, Sox9. The map and clades stay, as D.
-
-   A  a bud that stops itself: Fgf8 at the tip; Bmp4 shutting it off;
-      Grem1 blocking Bmp4; Grem1 only where Shh reaches.
-   B  digits: Sox9 in the cells the tip leaves behind; joints by the
-      hours the tip keeps growing; Bmp4 between the digits.
-   C  animals: the human limb, then five cards grown by the same model.
-   D  the map (Shh x Bmp4 -> digits) and 16 clades walking it.
+   A  a limb, part by part: Fgf8 at the tip; Bmp4 and Grem1; Shh from the
+      ZRS; Hoxa11, Hoxa13 and Sox9 (regions, digits, joints).
+   B  six skeletons grown by the same model; the limb grown over the
+      chosen one's outline, each bone scored against it.
+   C  the map (ZRS x Gli3 -> digits) and 16 clades walking it.
    ===================================================================== */
 const INK = "#1d1d1b", MUTED = "#6b6b68", HOT = "#b23a48", BLUE = "#2f6b8f", RULE = "#e2e0d9", ORANGE = "#e8730c", GREEN = "#6f8a4a";
 const $ = id => document.getElementById(id);
@@ -495,132 +407,164 @@ function record(pos, ok) { if (pos == null || typeof Score === "undefined" || !S
 function bump(stage) { if (typeof Score !== "undefined" && Score.bumpManipulation) Score.bumpManipulation(stage); }
 function tick(stage, task, on) { const li = document.querySelector("#tasks" + stage + ' li[data-task="' + task + '"]'); if (li) li.classList.toggle("done", !!on); }
 function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
-function unlockNext(stage) {
-  const nx = NEXT_STAGE[stage];
-  if (!nx) { $("done-banner").classList.add("shown"); if (typeof Score !== "undefined" && Score.finish) Score.finish(); $("done-banner").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-  $("stage" + nx).classList.remove("stage-locked"); const toc = $("toc" + nx); if (toc) toc.classList.remove("locked");
-  Gates[nx].open = true; FIT_EPOCH++; paintAll(); wake();
+/* no gates (JM, 2026-11-28, on lesson 24: "the whole page is just unlocked and the code updates after each completed
+   activity"): every stage opens when the name is confirmed; the code is made at the first find and again at each one after */
+function openAll() {
+  for (const K in Gates) { Gates[K].open = true; $("stage" + K).classList.remove("stage-locked"); const t = $("toc" + K); if (t) t.classList.remove("locked"); }
+  FIT_EPOCH++; paintAll(); wake();
 }
-function finishStage(stage) { if (Gates[stage].done) return; Gates[stage].done = true; $("solved" + stage).classList.add("shown"); unlockNext(stage); }
-
-const Gates = { A: { open: false, done: false }, B: { open: false, done: false }, C: { open: false, done: false }, D: { open: false, done: false } };
-const NEXT_STAGE = { A: "B", B: "C", C: "D", D: null };
+function showCode() { if (typeof Score !== "undefined" && Score.finish) Score.finish(); }
+const Gates = { A: { open: false }, B: { open: false }, C: { open: false } };
 /* one bit for each thing to find; a find writes 1 and nothing writes a miss */
-const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, B4: 7, B5: 8, C1: 9, C2: 10, C3: 11, C4: 12, C5: 13, D1: 14, D2: 15, D3: 16 };
+const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, A5: 4, A6: 5, B1: 6, B2: 7, B3: 8, B4: 9, B5: 10, B6: 11, C1: 12, C2: 13, C3: 14 };
 
-
-/* ====== the models ====== */
-/* ====== THE LIMB (draft 3): one limb, grown live, rows from the body to the tip, .1-hour steps ======
+/* ====== THE LIMB (draft 4): one limb, grown live, rows of cells from the body to the tip, .1-hour steps ======
    JM's lecture: "Shh → Gremlin on → BMP off → FGF on → grow"; "Limb outgrows Shh diffusion range → circuit collapses →
-   terminate". Plan, measurements, what is stylised: docs/overhauls/lesson25_overhaul.md (draft 3).
-   - the tip grows 1.8 rows an hour x Fgf8 while the cells there make Fgf8;
-   - Grem1 is made out to where Shh reaches, 40 + 14 ln(Shh) rows from the body; past that it thins by e every 10 rows;
-   - Bmp4 at the tip = 1 / (1 + 7.39 x Grem1 there); above .5 it shuts the tip's Fgf8 off for good: the limb stops at
-     reach + 10 ln(7.39 x Grem1) rows, 60 at x 1;
-   - Sox9 in each row the tip leaves behind (Sox9 with Bmp and Wnt, Raspopovic et al. 2014's signs, the page's own numbers),
-     8 cells wide to row 15, 12 to row 30, then 21 x sqrt(Shh) cells: one bone, two, then digits;
-   - a joint every 4.2 hours the tip keeps growing past row 30 (Sanz-Ezquerro & Tickle 2003);
-   - Bmp4 between the digits: below x 1 the cells between them live (a web, (1 - Bmp4) / .6 of the way out); from x 1.5
-     the plate's edges die inward (.2 of its width at 1.5, .4 at 2, at most .48) and take the digits there; the middle one
-     (odd) or two (even) always stay.
-   The settings are the four genes' transcription, each relative to x 1, on fixed ladders (one slider notch a value). */
+   terminate". Plan, measurements, what is stylised: docs/overhauls/lesson25_overhaul.md (draft 4).
+   - the tip grows 1.8 rows an hour x Fgf8;
+   - the ZRS switches Shh on at the back edge; Shh reaches 40 + 14 ln(ZRS) rows from the body (none at ZRS 0);
+   - Grem1 is made out to where Shh reaches (x Grem1, x e) and thins by e every 20 rows past it;
+   - Bmp4 at a tip = 1 / (1 + Grem1 there); over .5 the tip stops for good. So the limb stops at reach + 20 (1 + ln Grem1)
+     rows: 60 at x1, whatever Fgf8 (Fgf8 sets how many hours it takes);
+   - Hoxa11 and Hoxa13 switch on at the tip at the hours set: cells left behind before Hoxa11 are the Meis region (one bone),
+     then the Hoxa11 region (two bones; one with no Shh), then the Hoxa13 region;
+   - at Hoxa13 the tip splits into round(5 sqrt(ZRS / Gli3)) digit tips (1 with no Shh, at most 9), spaced evenly across;
+     a digit's Grem1 is lower the farther it is from the back of the hand (x exp(-4 q / 20), q = ((y - .6) / .5)^2, y
+     from 0 at the front to 1 at the back), so its tip stops 4 q rows short;
+   - a joint forms across every growing digit each 2 hours from Hoxa13 (Sanz-Ezquerro & Tickle 2003: the time at the tip
+     sets the count); a last piece under .4 of a joint's length joins the bone before it.
+   The four levels are relative to x1 on fixed ladders (one slider notch a level); the Hox hours go by half hours. */
 const LV = {
-  f: [0.5, 0.6, 0.7, 0.85, 1, 1.2, 1.4, 1.7, 2],
-  sh: [0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.4, 1.6, 2, 2.5, 3],
+  f: [0.35, 0.5, 0.6, 0.7, 0.85, 1, 1.2, 1.4, 1.7, 2, 2.5],
   gr: [0.25, 0.35, 0.5, 0.7, 1, 1.4, 2, 2.8, 4],
-  bm: [0, 0.2, 0.4, 0.6, 0.8, 1, 1.5, 1.7, 2, 2.5]
+  zrs: [0, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.25, 1.5, 2],
+  gli: [0.25, 0.35, 0.5, 0.7, 1, 1.4, 2, 2.8]
 };
-const SX = { ks: 1, kb: 1, kw: 1, k4: 1.59, k5: 0.1, k7: 1.27, k9: 0.5, Db: 1, Dw: 0.1, T: 60, noise: 0.02, th: 0.1 };
-function sxSettle(s, b, w, h, T) {
-  const n = s.length, Db = SX.Db * h, Dw = SX.Dw * h, dt = Math.min(0.2, 0.4 / (2 * Db)), steps = Math.ceil(T / dt), lb = new Float64Array(n), lw = new Float64Array(n);
-  for (let k = 0; k < steps; k++) {
-    for (let i = 0; i < n; i++) { const l = i ? i - 1 : 1, r = i < n - 1 ? i + 1 : n - 2; lb[i] = b[l] + b[r] - 2 * b[i]; lw[i] = w[l] + w[r] - 2 * w[i]; }
-    for (let i = 0; i < n; i++) { const si = s[i]; s[i] += dt * (-SX.ks * si + SX.kb * b[i] - SX.kw * w[i] - si * si * si); b[i] += dt * (-SX.k4 * si - SX.k5 * b[i] + Db * lb[i]); w[i] += dt * (-SX.k7 * si - SX.k9 * w[i] + Dw * lw[i]); }
-  }
-}
-function sxStretch(a, n) { const m = a.length, o = new Float64Array(n); for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * m - 0.5, j = Math.max(0, Math.min(m - 1, Math.floor(x))), j2 = Math.min(m - 1, j + 1), f = Math.max(0, Math.min(1, x - j)); o[i] = a[j] * (1 - f) + a[j2] * f; } return o; }
-/* the runs of cells where Sox9 is on, [first, last] */
-function sxRuns(s) { const out = []; let a = -1; for (let i = 0; i <= s.length; i++) { const on = i < s.length && s[i] > SX.th; if (on && a < 0) a = i; else if (!on && a >= 0) { out.push([a, i - 1]); a = -1; } } return out; }
-const LB = { L0: 6, v0: 1.8, s1: 15, s2: 30, lamS: 14, xG0: 40, lamG: 10, G0: 7.39, thB: 0.5, tauJ: 4.2, maxL: 110, W0: 21, wexp: 0.5, dt: 0.1 };
-const plateW = sh => Math.max(5, Math.min(44, Math.round(LB.W0 * Math.pow(sh, LB.wexp))));
-const rowWidth = (k, sh) => k < LB.s1 ? 8 : k < LB.s2 ? 12 : plateW(sh);
-const rowH = k => k < LB.s1 ? 10 : k < LB.s2 ? 4 : 1.5;
-/* P: f, sh, gr, bm (the four genes' transcription); parts: bmp, grem, shh (stage A), sox, joints, carve (stage B) */
-function limbNew(seed) { return { rng: mulberry32(seed), t: 0, L: LB.L0, ridge: 1, tEnd: null, rows: [], s: null, b: null, w: null, tPlate: null, nextJ: null, joints: [], over: false, ran: false }; }
-const reachG = P => Math.max(0, LB.xG0 + LB.lamS * Math.log(P.sh));
-/* Grem1 at a row x rows from the body (at the tip: x = L) */
-function gremAt(x, P) { if (!P.grem) return 0; return P.gr * LB.G0 * (P.shh ? Math.exp(-Math.max(0, x - reachG(P)) / LB.lamG) : 1); }
-const tipGrem = (w, P) => gremAt(w.L, P);
-const tipBmp = (w, P) => P.bmp ? 1 / (1 + tipGrem(w, P)) : 0;
-function limbRow(w, P, k) {
-  const r = w.rng, n = rowWidth(k, P.sh), h = rowH(k);
-  if (!w.s) { const z = () => new Float64Array(n).map(() => 0.05 * (r() - 0.5)); w.s = z(); w.b = z(); w.w = z(); }
-  else { w.s = sxStretch(w.s, n); w.b = sxStretch(w.b, n); w.w = sxStretch(w.w, n); for (let i = 0; i < n; i++) { w.s[i] += SX.noise * (r() - 0.5); w.b[i] += SX.noise * (r() - 0.5); w.w[i] += SX.noise * (r() - 0.5); } }
-  sxSettle(w.s, w.b, w.w, h, k === 0 ? 3 * SX.T : SX.T);
-  w.rows.push({ n, runs: sxRuns(w.s) });
-}
+const HOX = i => i / 2, HOXI = h => Math.round(h * 2);
+const LB = { L0: 4, v0: 1.8, R0: 40, lamS: 14, lamG: 20, G0: Math.E, thB: 0.5, tau: 2, cD: 4, yc: 0.6, n0: 5, nMax: 9, last: 0.4, maxL: 120, dt: 0.1 };
+const START = { f: 1, gr: 1, zrs: 1, gli: 1, h11: 10, h13: 18 };
+const ALL = { loop: 1, shh: 1, hox: 1 };
+const reachOf = P => P.shh && P.zrs > 0 ? Math.max(0, LB.R0 + LB.lamS * Math.log(P.zrs)) : 0;
+const nDigits = P => !P.shh || P.zrs <= 0 ? 1 : Math.max(1, Math.min(LB.nMax, Math.round(LB.n0 * Math.sqrt(P.zrs / P.gli))));
+const qOf = y => y == null ? 0 : Math.pow((y - LB.yc) / 0.5, 2);
+/* Grem1 at x rows from the body (y: a digit's place across the hand, or none before Hoxa13); Bmp4 that it has not blocked */
+const gremAt = (x, P, y) => P.loop ? P.gr * LB.G0 * Math.exp(-Math.max(0, x - reachOf(P)) / LB.lamG - LB.cD * qOf(y) / LB.lamG) : 0;
+const bmpAt = (x, P, y) => P.loop ? 1 / (1 + gremAt(x, P, y)) : 0;
+function limbNew() { return { t: 0, x: LB.L0, x13: null, tips: null, n: 0, stopT: null, over: false, ran: false }; }
+const tipX = w => w.tips ? Math.max(...w.tips.map(t => t.x)) : w.x;
 /* one step of .1 hours */
 function limbStep(w, P) {
   if (w.over) return;
-  if (w.ridge && tipBmp(w, P) > LB.thB) { w.ridge = 0; w.tEnd = w.t; }
-  if (!w.ridge) { while (w.rows.length < Math.floor(w.L)) limbRow(w, P, w.rows.length); w.over = true; return; }
-  w.L += LB.dt * LB.v0 * P.f; w.t = Math.round((w.t + LB.dt) * 10) / 10;
-  while (w.rows.length < Math.floor(w.L)) limbRow(w, P, w.rows.length);
-  if (w.tPlate == null && w.L >= LB.s2) { w.tPlate = w.t; w.nextJ = w.t + LB.tauJ; }
-  if (w.tPlate != null && w.t >= w.nextJ - 1e-9) { w.joints.push(w.L); w.nextJ += LB.tauJ; }
-  if (w.L >= LB.maxL) { w.over = true; w.ran = true; }
+  const v = LB.v0 * P.f;
+  if (!w.tips) {
+    if (bmpAt(w.x, P) > LB.thB) { w.stopT = w.t; w.over = true; return; }
+    w.x += LB.dt * v; w.t = Math.round((w.t + LB.dt) * 10) / 10;
+    if (P.hox && w.t >= P.h13 - 1e-9) { const n = nDigits(P); w.n = n; w.x13 = w.x;
+      w.tips = Array.from({ length: n }, (_, d) => ({ d, y: (d + 0.5) / n, x: w.x, on: true, stopT: null, joints: [] })); }
+    if (w.x >= LB.maxL) { w.over = true; w.ran = true; }
+    return;
+  }
+  let any = false;
+  for (const tp of w.tips) { if (!tp.on) continue; if (bmpAt(tp.x, P, tp.y) > LB.thB) { tp.on = false; tp.stopT = w.t; } else any = true; }
+  if (!any) { w.over = true; w.stopT = w.t; return; }
+  w.t = Math.round((w.t + LB.dt) * 10) / 10;
+  const k = Math.floor((w.t - P.h13) / LB.tau + 1e-9);
+  for (const tp of w.tips) if (tp.on) { tp.x += LB.dt * v; while (tp.joints.length < k) tp.joints.push(tp.x); }
+  if (tipX(w) >= LB.maxL) { w.over = true; w.ran = true; }
 }
-const marginOf = bm => bm < 1.5 ? 0 : Math.min(0.48, 0.2 + (bm - 1.5) * 0.4);
-const webOf = bm => Math.max(0, Math.min(1, (1 - bm) / 0.6));
-/* cell death from the plate's two edges inward, to a share `margin` of its width: a digit whose place (by rank) is inside
-   dies, except the one or two nearest the middle */
-function keptOf(n, margin) { if (!n || margin <= 0) return n; let k = 0; const mn = n % 2 ? 0 : 0.5 / n; for (let i = 0; i < n; i++) { const c = (i + 0.5) / n, d = Math.abs(c - 0.5); if (!(c < margin || c > 1 - margin) || d <= mn + 1e-9) k++; } return k; }
-function mode(a) { const c = {}; let best = null; for (const x of a) { c[x] = (c[x] || 0) + 1; if (best == null || c[x] > c[best]) best = x; } return best; }
-/* the digits laid: the commonest count of Sox9 runs over the plate's last 15 rows (from row 34) */
-function laidOf(w) { const n = w.rows.length, pl = w.rows.slice(Math.max(LB.s2 + 4, n - 15)).map(r => r.runs.length); return pl.length ? +mode(pl) : 0; }
-/* the joints a digit shows: one every 4.2 hours of growth past row 30; a last piece under .4 of that joins the one before */
-function jointsOf(w) { const j = w.joints.slice(); if (w.tPlate != null && w.over) { const D = (w.tEnd == null ? w.t : w.tEnd) - w.tPlate; if (D / LB.tauJ % 1 < 0.4 && j.length) j.pop(); } return j; }
+function limbGrow(P) { const w = limbNew(); let g = 0; while (!w.over && g++ < 20000) limbStep(w, P); return w; }
+/* the skeleton: each bone [x0, x1] along the limb (rows), y across (0 front, 1 back); r: S the Meis region, Z the Hoxa11
+   region, D a digit (i which digit, k its place along it). While growing, a bone still at a tip stops 1.5 rows short of it
+   (Sox9 comes on in the cells the tip has left) */
+function skeleton(w, P) {
+  const B = []; if (!P.hox) return B;
+  const v = LB.v0 * P.f, x11 = LB.L0 + v * P.h11, top = w.tips ? w.x13 : w.x, lag = w.over ? 0 : 1.5;
+  const s1 = Math.min(x11, top - (w.tips ? 0 : lag));
+  if (s1 > 1.5) B.push({ r: "S", i: 0, k: 0, x0: 1.5, x1: s1, y: 0.5 });
+  if (top > x11) { const nz = nDigits(P) >= 2 ? 2 : 1, z1 = top - (w.tips ? 0 : lag);
+    if (z1 > x11 + 0.3) for (let i = 0; i < nz; i++) B.push({ r: "Z", i, k: 0, x0: x11, x1: z1, y: nz === 2 ? (i ? 0.68 : 0.32) : 0.5 }); }
+  if (w.tips) for (const tp of w.tips) {
+    const end = tp.x - (tp.on && !w.over ? lag : 0); if (end <= w.x13 + 0.3) continue;
+    const cuts = [w.x13].concat(tp.joints.filter(x => x < end - 1e-9));
+    if (w.over && cuts.length > 1 && end - cuts[cuts.length - 1] < LB.last * v * LB.tau) cuts.pop();
+    cuts.push(end);
+    for (let k = 0; k + 1 < cuts.length; k++) B.push({ r: "D", i: tp.d, k, x0: cuts[k], x1: cuts[k + 1], y: tp.y });
+  }
+  return B;
+}
+/* counts off the skeleton: digits with a bone, bones in each, the three regions' lengths, the Hoxa13 region's bones */
 function limbStat(w, P) {
-  const at = k => w.rows[k] ? w.rows[k].runs.length : null, laid = P.sox ? laidOf(w) : 0;
-  const margin = P.carve ? marginOf(P.bm) : 0, kept = keptOf(laid, margin), lost = laid - kept;
-  const D = w.tPlate == null ? 0 : (w.tEnd == null ? w.t : w.tEnd) - w.tPlate;
-  const segs = !laid ? 0 : !P.joints ? 1 : D <= 0 ? 1 : Math.floor(D / LB.tauJ) + (D / LB.tauJ % 1 >= 0.4 ? 1 : 0);
-  return { L: w.L, hours: w.tEnd == null ? w.t : w.tEnd, stopped: !w.ridge, over: w.over, ran: w.ran, up: at(12), fo: at(27), laid, kept, lost, segs, web: P.carve ? webOf(P.bm) : 1, hand: Math.max(0, w.L - LB.s2) };
+  const B = skeleton(w, P), per = {};
+  for (const b of B) if (b.r === "D") per[b.i] = (per[b.i] || 0) + 1;
+  const segs = Object.keys(per).sort((a, b) => a - b).map(i => per[i]), S = B.find(b => b.r === "S"), Z = B.find(b => b.r === "Z"), D = B.filter(b => b.r === "D");
+  const hand = D.length ? Math.max(...D.map(b => b.x1)) - w.x13 : 0;
+  return { L: tipX(w), hours: w.over ? w.stopT : w.t, over: w.over, ran: w.ran, n: segs.length, segs, maxSegs: segs.length ? Math.max(...segs) : 0,
+    up: S ? S.x1 - S.x0 : 0, fore: Z ? Z.x1 - Z.x0 : 0, hand, mean: D.length ? D.reduce((a, b) => a + b.x1 - b.x0, 0) / D.length : 0, bones: B.length, B };
 }
-function limbGrow(P, seed) { const w = limbNew(seed); let g = 0; while (!w.over && g++ < 5000) limbStep(w, P); return w; }
-const HUMAN = { f: 1, sh: 1, gr: 1, bm: 1, bmp: 1, grem: 1, shh: 1, sox: 1, joints: 1, carve: 1 };
+/* how well a limb lines up with an outline: bones paired by region, digit (by place across the hand, one to one, no more
+   than .2 of the hand apart) and order along the digit. A pair lines up when its length is within a quarter of the outline
+   bone's (or 1.5 rows) and it starts within an eighth of the outline limb's length (or 3 rows) of where that bone starts.
+   The score: pairs that line up / the larger of the two bone counts. A match: the same number of digits, and .8 or more */
+const MT = { len: 0.25, at: 0.125, dy: 0.2, ok: 0.8 };
+function matchOf(G, T) {
+  const LT = Math.max(1, ...T.map(b => b.x1)), len = b => b.x1 - b.x0, okG = new Set(), okT = new Set();
+  const lines = (a, b) => Math.abs(len(a) - len(b)) <= Math.max(1.5, MT.len * len(b)) && Math.abs(a.x0 - b.x0) <= Math.max(3, MT.at * LT);
+  for (const r of ["S", "Z"]) { const g = G.filter(b => b.r === r);
+    for (const tb of T.filter(b => b.r === r)) { let best = null; for (const gb of g) if (!okG.has(gb) && (best == null || Math.abs(gb.y - tb.y) < Math.abs(best.y - tb.y))) best = gb;
+      if (best && lines(best, tb)) { okG.add(best); okT.add(tb); } } }
+  const dig = A => { const m = new Map(); for (const b of A) if (b.r === "D") { if (!m.has(b.i)) m.set(b.i, []); m.get(b.i).push(b); } return m; };
+  const gd = dig(G), td = dig(T), cand = [];
+  for (const [a, ta] of td) for (const [b, gb] of gd) cand.push([Math.abs(ta[0].y - gb[0].y), a, b]);
+  cand.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+  const uT = new Set(), uG = new Set();
+  for (const [dd, a, b] of cand) { if (uT.has(a) || uG.has(b) || dd > MT.dy) continue; uT.add(a); uG.add(b);
+    for (const tb of td.get(a)) { const g = gd.get(b).find(x => x.k === tb.k); if (g && lines(g, tb)) { okG.add(g); okT.add(tb); } } }
+  const hit = okT.size, nd = A => new Set(A.filter(b => b.r === "D").map(b => b.i)).size, score = hit / Math.max(1, G.length, T.length);
+  return { hit, nG: G.length, nT: T.length, score, okG, okT, dG: nd(G), dT: nd(T), ok: score >= MT.ok && nd(G) === nd(T) };
+}
 
-/* ====== THE MAP AND CLADES (stage D) ======
-   The map: Shh (columns, LV.sh) x Bmp4 between the digits (rows, LV.bm) -> the digits a limb keeps and those lost to cell
-   death, Fgf8 and Grem1 at x 1. Digits laid depend on Shh (and the page's seed) only, so one limb a column is grown and
-   keptOf gives what each Bmp4 level leaves.
-   Clades: lesson 23's species and draft 2's clade engine. A species sits at a place on the map (u: a column, v: a row, both
-   continuous); each step both move by a normal step (sd CB.sd cells), held inside the map; its digits are the map's at the
-   nearest cell (sd .04 of a cell a step, 400 steps). A species splits with chance .05 x room (room = 1 - species / 40), x 6 if its limb is the kind favoured;
-   it is lost with chance .015 (never the clade's last). 16 clades from one founder. */
+/* ====== the six skeletons of stage B: each one a limb this model grows at one setting (docs: the routes and the real
+   animals' counts) ====== */
+const ANIMALS = [
+  { id: "skink", name: "a two-toed skink", P: { f: 0.6, zrs: 0.2, h11: 12, h13: 22 } },
+  { id: "ichthyosaur", name: "an ichthyosaur", P: { f: 0.85, zrs: 0.5, gli: 0.25, h11: 4, h13: 6 } },
+  { id: "plesiosaur", name: "a plesiosaur", P: { h11: 10, h13: 13 } },
+  { id: "human", name: "a human", P: { h11: 12.5, h13: 23 } },
+  { id: "bat", name: "a bat", P: { f: 2.5, gr: 2, h11: 3, h13: 7.5 } },
+  { id: "bird", name: "a bird", P: { f: 1.4, gli: 2.8, h11: 7, h13: 15.5 } }
+].map(a => { const P = Object.assign({}, START, ALL, a.P), w = limbGrow(P); return Object.assign(a, { P, w, st: limbStat(w, P), B: skeleton(w, P) }); });
+
+/* ====== THE MAP AND CLADES (stage C) ======
+   The map: ZRS (columns, LV.zrs) x Gli3 (rows, LV.gli) -> the digits stage A's limb ends with, the other four at the start.
+   Clades: lesson 23's species and draft 3's clade engine. A species sits at a place on the map (u: a column, v: a row, both
+   continuous); each step both move by a normal step (sd .04 of a cell), held inside the map; its digits are the map's at the
+   nearest cell. A species splits with chance .05 x room (room = 1 - species / 40), x 6 if its limb is the kind favoured; it
+   is lost with chance .015 (never the clade's last). 16 clades from one founder, 400 steps. */
 const CB = { steps: 400, sd: 0.04, b0: 0.05, e0: 0.015, cap: 40, mult: 6, n: 16 };
-const FAVS = [d => false, d => d <= 3, d => d >= 6];
-function mapNew(seed) {
-  const limbs = LV.sh.map(sh => limbGrow(Object.assign({}, HUMAN, { sh }), seed)), laid = limbs.map(laidOf);
-  const kept = LV.bm.map(bm => laid.map(n => keptOf(n, marginOf(bm)))), lost = kept.map(row => row.map((k, c) => laid[c] - k));
-  return { limbs, laid, kept, lost };
+const FAVS = [d => false, d => d >= 1 && d <= 3, d => d >= 6];
+const NU = LV.zrs.length, NV = LV.gli.length;
+let MAP = null;
+function getMap() {
+  if (MAP) return MAP;
+  const limbs = LV.gli.map(gli => LV.zrs.map(zrs => { const P = Object.assign({}, START, ALL, { zrs, gli }), w = limbGrow(P); return { P, w, st: limbStat(w, P) }; }));
+  return (MAP = { limbs, d: limbs.map(row => row.map(c => c.st.n)) });
 }
 const cellOf = (u, v) => [Math.round(v), Math.round(u)];
 function cbWorld(map, u0, v0, fav, seed) {
-  const d = map.kept[v0][u0], l = map.lost[v0][u0];
-  return { map, fav, rng: mulberry32(seed), t: 0, next: 1, d0: d, l0: l, changed: 0, lostArose: 0, everLost: l > 0 ? 1 : 0,
-    sp: [{ id: 0, parent: -1, born: 0, died: null, u: u0, v: v0, d, l, ch: 0, h: [[0, d, l]] }] };
+  const d = map.d[v0][u0];
+  return { map, fav, rng: mulberry32(seed), t: 0, next: 1, d0: d, changed: 0, noneArose: 0,
+    sp: [{ id: 0, parent: -1, born: 0, died: null, u: u0, v: v0, d, ch: 0, h: [[0, d]] }] };
 }
 function cbStep(c) {
   if (c.t >= CB.steps) return;
-  const r = c.rng, m = c.map, U = LV.sh.length - 1, V = LV.bm.length - 1, L = c.sp.filter(s => s.died == null), room = Math.max(0, 1 - L.length / CB.cap), fav = FAVS[c.fav], born = [];
+  const r = c.rng, m = c.map, U = NU - 1, V = NV - 1, L = c.sp.filter(s => s.died == null), room = Math.max(0, 1 - L.length / CB.cap), fav = FAVS[c.fav], born = [];
   let live = L.length; c.t++;
   for (const s of L) {
     s.u = Math.max(0, Math.min(U, s.u + CB.sd * gauss(r))); s.v = Math.max(0, Math.min(V, s.v + CB.sd * gauss(r)));
-    const [i, j] = cellOf(s.u, s.v), d = m.kept[i][j], l = m.lost[i][j];
-    if (d !== s.d || l !== s.l) { s.h.push([c.t, d, l]); if (d !== s.d && !s.ch) { s.ch = 1; c.changed++; } s.d = d; s.l = l; }
-    if (l > 0) { c.everLost = 1; if (c.l0 === 0) c.lostArose = 1; }
-    if (r() < CB.b0 * (fav(s.d) ? CB.mult : 1) * room) born.push({ id: c.next++, parent: s.id, born: c.t, died: null, u: s.u, v: s.v, d: s.d, l: s.l, ch: 0, h: [[c.t, s.d, s.l]] });
+    const [i, j] = cellOf(s.u, s.v), d = m.d[i][j];
+    if (d !== s.d) { s.h.push([c.t, d]); if (!s.ch) { s.ch = 1; c.changed++; } s.d = d; }
+    if (d === 0 && c.d0 > 0) c.noneArose = 1;
+    if (r() < CB.b0 * (fav(s.d) ? CB.mult : 1) * room) born.push({ id: c.next++, parent: s.id, born: c.t, died: null, u: s.u, v: s.v, d: s.d, ch: 0, h: [[c.t, s.d]] });
     if (r() < CB.e0 && live > 1) { s.died = c.t; live--; }
   }
   for (const b of born) c.sp.push(b);
@@ -629,389 +573,272 @@ const cbLiving = c => c.sp.filter(s => s.died == null);
 
 /* ====== the R panels: the same models at the stage's settings ====== */
 const rB = v => v ? "TRUE" : "FALSE";
-/* comments lined up in one column where the code leaves room */
 const al = lines => lines.map(([k, t]) => { const i = t.search(/\s{2,}# /); if (i <= 0) return [k, t]; const code = t.slice(0, i).replace(/\s+$/, ""), com = t.slice(t.indexOf("# ", i)); return [k, code + " ".repeat(Math.max(2, 50 - code.length)) + com]; });
-function A_lines(P) { return al([
-  ["", "# Lesson 25, Stage A -- a limb bud: Fgf8 at the tip, Bmp4 shutting it off, Grem1 blocking Bmp4, Grem1 only where Shh reaches"],
-  ["f", "fgf8 <- " + P.f + "                                 # Fgf8 transcription, relative to x 1"],
-  ["sh", "shh <- " + P.sh + "                                  # Shh transcription"],
-  ["gr", "grem1 <- " + P.gr + "                                # Grem1 transcription"],
-  ["pt", "bmp <- " + rB(P.bmp) + "; grem <- " + rB(P.grem) + "; reach <- " + rB(P.shh) + "   # the parts: Bmp4 at the tip; Grem1; Grem1 only where Shh reaches"],
-  ["", "L <- 6; t <- 0                                 # the bud: rows of cells from the body; hours"],
-  ["sh", "R <- 40 + 14 * log(shh)                        # how far Shh reaches, in rows from the body"],
-  ["", "repeat {"],
-  ["gr", "  g <- if (grem) grem1 * 7.39 * (if (reach) exp(-max(0, L - R) / 10) else 1) else 0   # Grem1 at the tip"],
-  ["", "  b <- if (bmp) 1 / (1 + g) else 0             # Bmp4 at the tip that Grem1 has not blocked"],
-  ["", "  if (b > 0.5) break                            # the tip's Fgf8 is shut off for good: growth stops"],
-  ["f", "  L <- L + 0.1 * 1.8 * fgf8; t <- round(t + 0.1, 1)   # a tenth of an hour: the tip grows while it makes Fgf8"],
-  ["", "  if (L >= 110) break                           # past the edge of the picture"],
-  ["", "}"],
-  ["", "c(rows = round(L, 2), hours = t)"]]); }
-function limbLines(P, head) { return al([head,
-  ["f", "fgf8 <- " + P.f + "                                 # transcription, relative to x 1: Fgf8"],
-  ["sh", "shh <- " + P.sh + "                                  # Shh"],
+function setLines(P) { return [
+  ["f", "fgf8 <- " + P.f + "                                 # Fgf8 in the tip, relative to x 1"],
   ["gr", "grem1 <- " + P.gr + "                                # Grem1"],
-  ["bm", "bmp4 <- " + P.bm + "                                 # Bmp4 between the digits"],
-  ["pt", "sox9 <- " + rB(P.sox) + "; joints <- " + rB(P.joints) + "; death <- " + rB(P.carve) + "    # the parts"],
-  ["", "settle <- function(s, b, w, h, T) {             # Sox9 (s) with Bmp (b) and Wnt (w) across one row: Raspopovic et al. 2014's signs"],
-  ["", "  n <- length(s); Db <- h; Dw <- 0.1 * h; dt <- min(0.2, 0.4 / (2 * Db))"],
-  ["", "  lap <- function(z) z[c(2, 1:(n - 1))] + z[c(2:n, n - 1)] - 2 * z"],
-  ["", "  for (k in 1:ceiling(T / dt)) { s2 <- s + dt * (-s + b - w - s^3); b2 <- b + dt * (-1.59 * s - 0.1 * b + Db * lap(b))"],
-  ["", "    w <- w + dt * (-1.27 * s - 0.5 * w + Dw * lap(w)); s <- s2; b <- b2 }"],
-  ["", "  list(s = s, b = b, w = w) }"],
-  ["", "stretch <- function(a, n) { m <- length(a); x <- ((0:(n - 1)) + 0.5) / n * m - 0.5; j <- pmax(0, pmin(m - 1, floor(x)))"],
-  ["", "  j2 <- pmin(m - 1, j + 1); f <- pmax(0, pmin(1, x - j)); a[j + 1] * (1 - f) + a[j2 + 1] * f }"],
-  ["sh", "width <- function(k) if (k < 15) 8 else if (k < 30) 12 else max(5, min(44, round(21 * sqrt(shh))))   # cells across row k"],
-  ["", "h <- function(k) if (k < 15) 10 else if (k < 30) 4 else 1.5"],
-  ["", "runs <- c(); s <- NULL"],
-  ["", "lay <- function(k) {                              # the tip leaves row k behind: its cells settle their Sox9"],
-  ["", "  n <- width(k); z <- function(a) a * (runif(n) - 0.5)"],
-  ["", "  if (is.null(s)) { s <<- z(0.05); b <<- z(0.05); w <<- z(0.05) } else { s <<- stretch(s, n) + z(0.02); b <<- stretch(b, n) + z(0.02); w <<- stretch(w, n) + z(0.02) }"],
-  ["", "  y <- settle(s, b, w, h(k), if (k == 0) 180 else 60); s <<- y$s; b <<- y$b; w <<- y$w"],
-  ["", "  runs[k + 1] <<- sum(diff(c(0, s > 0.1)) == 1) }   # how many runs of cells with Sox9 on: bones across the row"],
-  ["", "L <- 6; t <- 0; tip <- TRUE; tend <- NA; tplate <- NA; nextj <- NA; R <- 40 + 14 * log(shh)"],
-  ["", "repeat {"],
-  ["gr", "  if (tip && 1 / (1 + grem1 * 7.39 * exp(-max(0, L - R) / 10)) > 0.5) { tip <- FALSE; tend <- t }   # Bmp4 at the tip shuts Fgf8 off"],
-  ["", "  if (!tip) break"],
-  ["f", "  L <- L + 0.1 * 1.8 * fgf8; t <- round(t + 0.1, 1)"],
-  ["", "  while (length(runs) < floor(L)) lay(length(runs))"],
-  ["", "  if (is.na(tplate) && L >= 30) { tplate <- t }   # the tip passes row 30: digits from here on, a joint every 4.2 hours"],
-  ["", "  if (L >= 110) break"],
-  ["", "}"],
-  ["", "hrs <- if (tip) t else tend; D <- if (is.na(tplate)) 0 else hrs - tplate"],
-  ["", "pl <- if (length(runs) >= 35) tail(runs[35:length(runs)], 15) else c()"],
-  ["", "laid <- if (sox9 && length(pl)) as.numeric(names(which.max(table(pl)))) else 0   # digits laid: the commonest count"],
-  ["bm", "margin <- if (death && bmp4 >= 1.5) min(0.48, 0.2 + (bmp4 - 1.5) * 0.4) else 0   # cell death from the two edges inward"],
-  ["", "pos <- ((seq_len(laid)) - 0.5) / laid; mid <- if (laid %% 2) 0 else 0.5 / laid"],
-  ["", "kept <- sum(!(pos < margin | pos > 1 - margin) | abs(pos - 0.5) <= mid + 1e-9)   # the middle one or two always stay"],
-  ["", "segs <- if (!laid) 0 else if (!joints || D <= 0) 1 else floor(D / 4.2) + ((D / 4.2) %% 1 >= 0.4)   # bones in a digit"],
-  ["bm", "web <- if (death) max(0, min(1, (1 - bmp4) / 0.6)) else 1   # how far out the cells between the digits live"],
-  ["", "c(rows = round(L, 2), hours = hrs, upper = runs[13], fore = runs[28], digits_laid = laid, kept = kept, lost = laid - kept, bones_in_a_digit = segs, web = round(web, 2))"]]); }
-function B_lines(P) { return limbLines(P, ["", "# Lesson 25, Stage B -- the limb: stage A's bud; Sox9 in the cells the tip leaves behind; joints; Bmp4 between the digits"]); }
-function C_lines(P) { return limbLines(P, ["", "# Lesson 25, Stage C -- stage B's limb with every part in, and which of the five animals it is like"]).concat([
-  ["", "lost <- laid - kept; hand <- max(0, L - 30)"],
-  ["", "animal <- c(skink = kept >= 2 && kept <= 3 && lost == 0 && L <= 50, horse = kept == 1 && lost >= 2 && L >= 65, camel = kept == 2 && lost >= 2,"],
-  ["", "  bat = kept == 5 && lost == 0 && web >= 0.6 && hand >= 36 && segs <= 4, ichthyosaur = kept >= 6 && lost == 0 && web >= 0.6 && segs >= 8)"],
-  ["", "cat('animal:', if (any(animal)) names(which(animal)) else 'none', '\\n')"]]); }
-function D_lines(S) { const m = getMap(), [u, v] = S.cell; return al([
-  ["", "# Lesson 25, Stage D -- the map (Shh x Bmp4 between the digits -> digits), and 16 clades walking it"],
-  ["", "shh <- c(" + LV.sh.join(", ") + ")   # the map's columns"],
-  ["", "bmp4 <- c(" + LV.bm.join(", ") + ")              # its rows"],
-  ["", "laid <- c(" + m.laid.join(", ") + ")   # digits laid at each Shh level: stage C's limb grown at each, Fgf8 and Grem1 x 1"],
-  ["", "margin <- function(b) if (b < 1.5) 0 else min(0.48, 0.2 + (b - 1.5) * 0.4)"],
-  ["", "keep <- function(n, m) { if (n == 0 || m <= 0) return(n); p <- (seq_len(n) - 0.5) / n; mid <- if (n %% 2) 0 else 0.5 / n"],
-  ["", "  sum(!(p < m | p > 1 - m) | abs(p - 0.5) <= mid + 1e-9) }"],
-  ["", "kept <- sapply(seq_along(shh), function(j) sapply(bmp4, function(b) keep(laid[j], margin(b))))   # rows Bmp4, columns Shh"],
-  ["u", "u0 <- " + (u + 1) + "; v0 <- " + (v + 1) + "                                # the founder's cell: column (Shh " + LV.sh[u] + "), row (Bmp4 " + LV.bm[v] + ")"],
-  ["fav", "fav <- function(d) " + ["d < 0", "d <= 3", "d >= 6"][S.P.fav] + "                     # the limbs that split more often (x 6)"],
+  ["zrs", "zrs <- " + P.zrs + "                                  # how active Shh's limb enhancer is"],
+  ["gli", "gli3 <- " + P.gli + "                                 # Gli3"],
+  ["h11", "h11 <- " + P.h11 + "; h13 <- " + P.h13 + "                       # the hours Hoxa11 and Hoxa13 switch on at the tip"]]; }
+/* the limb in R: what limbStep and skeleton do, as one function */
+const GROW_R = [
+  ["", "grow <- function(fgf8, grem1, zrs, gli3, h11, h13, loop = TRUE, shh = TRUE, hox = TRUE) {"],
+  ["", "  R <- if (shh && zrs > 0) max(0, 40 + 14 * log(zrs)) else 0   # how far Shh reaches, rows from the body"],
+  ["", "  bmp <- function(x, q = 0) if (loop) 1 / (1 + grem1 * exp(1) * exp(-max(0, x - R) / 20 - 4 * q / 20)) else 0   # Bmp4 Grem1 has not blocked"],
+  ["", "  n <- if (!shh || zrs <= 0) 1 else max(1, min(9, floor(5 * sqrt(zrs / gli3) + 0.5)))   # digits, once Hoxa13 is on"],
+  ["", "  v <- 1.8 * fgf8; x <- 4; t <- 0; tips <- NULL"],
+  ["", "  repeat {                                     # one tip, until Hoxa13 switches on"],
+  ["", "    if (bmp(x) > 0.5) break                    # the tip stops for good"],
+  ["", "    x <- x + 0.1 * v; t <- round(t + 0.1, 1)"],
+  ["", "    if (hox && t >= h13 - 1e-9) { x13 <- x; y <- (seq_len(n) - 0.5) / n; q <- ((y - 0.6) / 0.5)^2   # less Grem1 away from the back"],
+  ["", "      tips <- rep(x, n); on <- rep(TRUE, n); joints <- vector(\"list\", n); break }"],
+  ["", "    if (x >= 120) break }"],
+  ["", "  if (!is.null(tips)) repeat {                  # a tip for each digit"],
+  ["", "    for (d in which(on)) if (bmp(tips[d], q[d]) > 0.5) on[d] <- FALSE"],
+  ["", "    if (!any(on)) break"],
+  ["", "    t <- round(t + 0.1, 1); k <- floor((t - h13) / 2 + 1e-9)   # a joint every 2 hours from Hoxa13"],
+  ["", "    for (d in which(on)) { tips[d] <- tips[d] + 0.1 * v; while (length(joints[[d]]) < k) joints[[d]] <- c(joints[[d]], tips[d]) }"],
+  ["", "    if (max(tips) >= 120) break }"],
+  ["", "  x11 <- 4 + v * h11; top <- if (is.null(tips)) x else x13"],
+  ["", "  b <- data.frame(r = character(), i = integer(), k = integer(), x0 = numeric(), x1 = numeric(), y = numeric())"],
+  ["", "  add <- function(r, i, k, x0, x1, y) b <<- rbind(b, data.frame(r = r, i = i, k = k, x0 = x0, x1 = x1, y = y))"],
+  ["", "  if (hox) { s1 <- min(x11, top); if (s1 > 1.5) add(\"S\", 0, 0, 1.5, s1, 0.5)   # the Meis region: one bone"],
+  ["", "    nz <- if (n >= 2) 2 else 1                 # the Hoxa11 region: two bones (one with no Shh)"],
+  ["", "    if (top > x11 + 0.3) for (j in seq_len(nz)) add(\"Z\", j - 1, 0, x11, top, if (nz == 2) c(0.32, 0.68)[j] else 0.5)"],
+  ["", "    if (!is.null(tips)) for (d in seq_len(n)) { if (tips[d] <= x13 + 0.3) next   # the Hoxa13 region: the digits"],
+  ["", "      cuts <- c(x13, joints[[d]][joints[[d]] < tips[d] - 1e-9])"],
+  ["", "      if (length(cuts) > 1 && tips[d] - tail(cuts, 1) < 0.4 * v * 2) cuts <- head(cuts, -1)   # a short last piece joins the bone before"],
+  ["", "      cuts <- c(cuts, tips[d]); for (j in seq_len(length(cuts) - 1)) add(\"D\", d - 1, j - 1, cuts[j], cuts[j + 1], y[d]) } }"],
+  ["", "  list(bones = b, rows = if (is.null(tips)) x else max(tips), hours = t) }"],
+  ["", "segs <- function(g) as.vector(table(g$bones$i[g$bones$r == \"D\"]))   # bones in each digit"]];
+function A_lines(P) { return al([
+  ["", "# Lesson 25, Stage A -- a limb, part by part: Fgf8 at the tip; Bmp4 and Grem1; Shh from the ZRS; Hoxa11, Hoxa13 and Sox9"]]
+  .concat(GROW_R, setLines(P), [["pt", "loop <- " + rB(P.loop) + "; shh <- " + rB(P.shh) + "; hox <- " + rB(P.hox) + "    # the parts: Bmp4 and Grem1; Shh; the Hox genes and Sox9"],
+  ["", "g <- grow(fgf8, grem1, zrs, gli3, h11, h13, loop, shh, hox)"],
+  ["", "print(segs(g))                                  # bones in each digit"],
+  ["", "c(rows = round(g$rows, 2), hours = g$hours, digits = length(segs(g)), bones = nrow(g$bones), most = max(c(0, segs(g))))"]])); }
+function B_lines(P, a) { return al([
+  ["", "# Lesson 25, Stage B -- stage A's limb with every part in, grown over " + a.name + "'s outline"]]
+  .concat(GROW_R, setLines(P), [
+  ["tg", "T <- grow(" + [a.P.f, a.P.gr, a.P.zrs, a.P.gli, a.P.h11, a.P.h13].join(", ") + ")$bones   # the outline: this same limb at " + a.name + "'s settings"],
+  ["", "G <- grow(fgf8, grem1, zrs, gli3, h11, h13)$bones   # this limb"],
+  ["", "LT <- max(T$x1); len <- function(b) b$x1 - b$x0"],
+  ["", "lines <- function(g, t) abs(len(g) - len(t)) <= max(1.5, 0.25 * len(t)) && abs(g$x0 - t$x0) <= max(3, 0.125 * LT)   # a pair lines up"],
+  ["", "used <- rep(FALSE, nrow(G)); hit <- 0"],
+  ["", "for (j in which(T$r != \"D\")) { c0 <- which(G$r == T$r[j] & !used); if (!length(c0)) next   # the Meis and Hoxa11 bones"],
+  ["", "  g <- c0[which.min(abs(G$y[c0] - T$y[j]))]; if (lines(G[g, ], T[j, ])) { used[g] <- TRUE; hit <- hit + 1 } }"],
+  ["", "yT <- function(i) T$y[T$r == \"D\" & T$i == i][1]; yG <- function(i) G$y[G$r == \"D\" & G$i == i][1]"],
+  ["", "cand <- expand.grid(a = unique(T$i[T$r == \"D\"]), b = unique(G$i[G$r == \"D\"]))"],
+  ["", "if (nrow(cand)) { cand$dy <- abs(sapply(cand$a, yT) - sapply(cand$b, yG)); cand <- cand[order(cand$dy, cand$a, cand$b), ] }"],
+  ["", "uT <- c(); uG <- c()"],
+  ["", "for (p in seq_len(nrow(cand))) { a <- cand$a[p]; b <- cand$b[p]; if (a %in% uT || b %in% uG || cand$dy[p] > 0.2) next   # digits paired by place"],
+  ["", "  uT <- c(uT, a); uG <- c(uG, b)"],
+  ["", "  for (j in which(T$r == \"D\" & T$i == a)) { g <- which(G$r == \"D\" & G$i == b & G$k == T$k[j]); if (length(g) && lines(G[g, ], T[j, ])) hit <- hit + 1 } }"],
+  ["", "c(lined_up = hit, bones = nrow(G), outline = nrow(T), score = round(hit / max(1, nrow(G), nrow(T)), 3))   # a match: .8 or more, and the same digits"]])); }
+function C_lines(S) { const m = getMap(), [u, v] = S.cell; return al([
+  ["", "# Lesson 25, Stage C -- the map (ZRS x Gli3 -> digits), and 16 clades walking it"]].concat(GROW_R, [
+  ["", "zrs <- c(" + LV.zrs.join(", ") + ")   # the map's columns"],
+  ["", "gli3 <- c(" + LV.gli.join(", ") + ")              # its rows"],
+  ["", "map <- outer(seq_along(gli3), seq_along(zrs), Vectorize(function(i, j) length(segs(grow(1, 1, zrs[j], gli3[i], 10, 18)))))   # stage A's limb, the other four at the start"],
+  ["", "print(map)                                        # on the page: " + m.d.map(r => r.join(" ")).join(" / ")],
+  ["u", "u0 <- " + (u + 1) + "; v0 <- " + (v + 1) + "                               # the founder's cell: column (ZRS " + LV.zrs[u] + "), row (Gli3 " + LV.gli[v] + ")"],
+  ["fav", "fav <- function(d) " + ["d < 0", "d >= 1 & d <= 3", "d >= 6"][S.P.fav] + "              # the limbs that split more often (x 6)"],
   ["", "clade <- function() {"],
-  ["", "  u <- u0; v <- v0; d <- kept[v0, u0]; ch <- FALSE; changed <- 0"],
+  ["", "  u <- u0; v <- v0; d <- map[v0, u0]; ch <- FALSE; changed <- 0"],
   ["", "  for (t in 1:" + CB.steps + ") {"],
-  ["", "    u <- pmin(17, pmax(1, u + rnorm(length(u), 0, " + CB.sd + "))); v <- pmin(10, pmax(1, v + rnorm(length(v), 0, " + CB.sd + ")))   # Shh and Bmp4 drift"],
-  ["", "    d2 <- kept[cbind(round(v), round(u))]; new <- d2 != d & !ch; changed <- changed + sum(new); ch <- ch | new; d <- d2"],
+  ["", "    u <- pmin(" + NU + ", pmax(1, u + rnorm(length(u), 0, " + CB.sd + "))); v <- pmin(" + NV + ", pmax(1, v + rnorm(length(v), 0, " + CB.sd + ")))   # ZRS and Gli3 drift"],
+  ["", "    d2 <- map[cbind(round(v), round(u))]; new <- d2 != d & !ch; changed <- changed + sum(new); ch <- ch | new; d <- d2"],
   ["fav", "    kids <- which(runif(length(u)) < " + CB.b0 + " * ifelse(fav(d), " + CB.mult + ", 1) * max(0, 1 - length(u) / " + CB.cap + "))   # splits"],
   ["", "    gone <- runif(length(u)) < " + CB.e0 + "; if (all(gone)) gone[1] <- FALSE                  # losses, never the last"],
-  ["", "    u <- c(u, u[kids])[c(!gone, rep(TRUE, length(kids)))]; v <- c(v, v[kids])[c(!gone, rep(TRUE, length(kids)))]"],
-  ["", "    d <- c(d, d[kids])[c(!gone, rep(TRUE, length(kids)))]; ch <- c(ch, rep(FALSE, length(kids)))[c(!gone, rep(TRUE, length(kids)))]"],
+  ["", "    keep <- c(!gone, rep(TRUE, length(kids))); u <- c(u, u[kids])[keep]; v <- c(v, v[kids])[keep]"],
+  ["", "    d <- c(d, d[kids])[keep]; ch <- c(ch, rep(FALSE, length(kids)))[keep]"],
   ["", "  }"],
   ["", "  c(species = length(u), lineages_changed = changed) }"],
   ["", "print(rowMeans(replicate(16, clade())))           # the 16 clades: species, lineages whose digits changed"],
-  ["", "c(founder_digits = kept[v0, u0], founder_lost = laid[u0] - kept[v0, u0], map_total = sum(kept))"]]); }
+  ["", "c(map_total = sum(map), founder_digits = map[v0, u0])"]])); }
+
 /* ====== drawing ====== */
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
-const TISSUE = "#f2e9d4", EDGE = "#9c9480", FLANK = "#e9e3d3";
-function roundRect(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-/* diagonal lines (Grem1's pattern), made once and laid as a fill */
-let HATCH = null;
-function hatchFill(ctx) {
-  if (!HATCH) { const c = document.createElement("canvas"); c.width = 6; c.height = 6; const g = c.getContext("2d"); g.strokeStyle = INK; g.lineWidth = 1.1;
-    g.beginPath(); g.moveTo(-1, 7); g.lineTo(7, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(5, 7); g.lineTo(7, 5); g.stroke(); HATCH = c; }
-  return ctx.createPattern(HATCH, "repeat");
-}
-/* places for Bmp4's dots: a jittered grid over the picture, each dot with its own threshold, fixed for this student's page */
-const DOTS = (() => { const rng = mulberry32(pageSeed("l25-dots", 1, 999999)), a = []; for (let x = 44; x < 760; x += 7.5) for (let y = 30; y < 290; y += 7.5) a.push([x + 5 * rng(), y + 5 * rng(), rng()]); return a; })();
-/* digits by lightness (and their number), never by hue alone: light few, dark many */
+const TISSUE = "#f2e9d4", EDGE = "#9c9480", BONE_T = "#e4e0d4", BONE_TE = "#8f8a7c";
+const REGION = { S: "#efeee8", Z: "#d0e1ed", D: "#f4d3d7" };
+function roundRect(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+let HATCH = null, STRIPE = null;
+/* diagonal lines: Grem1's pattern (ink), and the stripes on a bone that does not line up (white) */
+function pat(ctx, col, n) { const c = document.createElement("canvas"); c.width = n; c.height = n; const g = c.getContext("2d"); g.strokeStyle = col; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(-1, n + 1); g.lineTo(n + 1, -1); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(n - 1, n + 1); g.lineTo(n + 1, n - 1); g.stroke(); return ctx.createPattern(c, "repeat"); }
+const hatch = ctx => HATCH || (HATCH = pat(ctx, INK, 6)), stripes = ctx => STRIPE || (STRIPE = pat(ctx, "#fff", 5));
+const DOTS = (() => { const rng = mulberry32(pageSeed("l25-dots", 1, 999999)), a = []; for (let x = 0; x < 120; x += 1.2) for (let y = -1; y <= 1; y += 0.06) a.push([x + 0.9 * rng(), y + 0.05 * rng(), rng()]); return a; })();
 const ramp = v => { const a = [236, 232, 220], b = [31, 78, 112], t = clamp01(v); return "rgb(" + a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(",") + ")"; };
-const dShade = d => ramp((d - 1) / 8);
+const dShade = d => d === 0 ? "#fbfaf6" : ramp((d - 1) / 8);
 const dInk = d => d >= 6 ? "#fff" : INK;
-const xLab = v => "×" + (Math.round(v * 100) / 100);
-/* a slider's level: x0.25, x0.5, x1.0, x1.4 */
-const vLab = v => v === 0 ? "×0" : v < 1 ? "×" + String(v) : "×" + v.toFixed(1);
+const vLab = v => "×" + (v === 0 ? "0" : String(v));
+const hLab = h => "hour " + (h % 1 ? h.toFixed(1) : String(h));
 
 /* ---------- the limb ----------
-   One picture for every limb on the page (stages A to D and the animal cards): seen from above, the body to the left, a
-   column of cells for each row the tip has left behind. The geometry g: x0 (where the bud leaves the body), px (pixels a
-   row), mid (the limb's midline), ch (pixels a cell across). */
-const G_MAIN = { x0: 46, px: 6.2, mid: 160, ch: 5.6 };
-const G_A = { x0: 46, px: 6.2, mid: 166, ch: 5.4 };
-const X = (g, k) => g.x0 + k * g.px;
-const regionOf = k => k < LB.s1 ? 0 : k < LB.s2 ? 1 : 2;
-/* a row's width in cells: as laid, or (a row still to come) as it will be laid now */
-const rowN = (w, P, k) => w.rows[k] ? w.rows[k].n : rowWidth(k, P.sh);
-/* the outline's half-height at each row, eased over the steps between regions */
-function halfWidths(w, P, g) {
-  const n = Math.max(1, Math.ceil(w.L)), raw = []; for (let k = 0; k < n; k++) raw.push(rowN(w, P, k) * g.ch / 2);
-  return raw.map((_, k) => { let s = 0, c = 0; for (let j = Math.max(0, k - 2); j <= Math.min(n - 1, k + 2); j++) { s += raw[j]; c++; } return s / c; });
+   One picture for every limb on the page, seen from above, the body to the left. The geometry g: x0 (where the limb leaves
+   the body), px (pixels a row), mid (the limb's midline), s (a scale for widths). The hand's half-width grows with its
+   digits; each digit has a lane across it. */
+const handHW = (n, g) => g.s * Math.min(50, 6 + 5 * Math.max(1, n));
+const laneY = (y, n, g) => g.mid + (y - 0.5) * 2 * handHW(n, g) * 0.86;
+const X = (g, x) => g.x0 + x * g.px;
+/* the limb's tissue: a strip to Hoxa13 (or the tip), the hand to the end of its first bones, a lane round each digit */
+function tissuePath(ctx, w, P, g) {
+  const v = LB.v0 * P.f, top = w.tips ? w.x13 : w.x, hw1 = 13 * g.s, hw2 = 16 * g.s, x11 = LB.L0 + v * P.h11;
+  ctx.beginPath();
+  const pts = []; for (let x = 0; x < top; x++) pts.push([x, x < x11 || !P.hox ? hw1 : hw2]); pts.push([top, top < x11 || !P.hox ? hw1 : hw2]);
+  ctx.moveTo(X(g, 0), g.mid - pts[0][1]); for (const [x, h] of pts) ctx.lineTo(X(g, x), g.mid - h);
+  if (!w.tips) { ctx.arc(X(g, top), g.mid, pts[pts.length - 1][1], -Math.PI / 2, Math.PI / 2); }
+  else { const H = handHW(w.n, g), pal = Math.min(LB.v0 * P.f * LB.tau, Math.max(...w.tips.map(t => t.x)) - w.x13);
+    ctx.lineTo(X(g, top), g.mid - pts[pts.length - 1][1]); ctx.lineTo(X(g, top + 2), g.mid - H); ctx.lineTo(X(g, top + pal), g.mid - H); ctx.lineTo(X(g, top + pal), g.mid + H); ctx.lineTo(X(g, top + 2), g.mid + H); ctx.lineTo(X(g, top), g.mid + pts[pts.length - 1][1]); }
+  for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(X(g, pts[i][0]), g.mid + pts[i][1]);
+  ctx.closePath();
+  if (w.tips) { const H = handHW(w.n, g), lw = Math.min(11 * g.s, H * 2 / w.n * 0.48);
+    for (const tp of w.tips) if (tp.x > w.x13 + 0.2) { const yy = laneY(tp.y, w.n, g); ctx.moveTo(X(g, w.x13 + 1), yy - lw); roundRectPath(ctx, X(g, w.x13 + 1), yy - lw, (tp.x - w.x13 - 1) * g.px + lw * 0.8, 2 * lw, lw); } }
 }
-/* the outline: rows from the body out to the tip, a rounded tip whose far edge is where the tip is */
-function limbPath(ctx, w, P, g, hw) {
-  const n = hw.length, xe = X(g, w.L), last = hw[n - 1], cap = Math.min(last * 0.6, Math.max(4, (xe - g.x0) * 0.4)), xc = xe - cap;
-  ctx.beginPath(); ctx.moveTo(g.x0, g.mid - hw[0]);
-  for (let k = 0; k < n; k++) { const x = Math.min(xc, X(g, k + 0.5)); ctx.lineTo(x, g.mid - hw[k]); }
-  ctx.lineTo(xc, g.mid - last); ctx.ellipse(xc, g.mid, cap, last, 0, -Math.PI / 2, Math.PI / 2);
-  for (let k = n - 1; k >= 0; k--) { const x = Math.min(xc, X(g, k + 0.5)); ctx.lineTo(x, g.mid + hw[k]); }
-  ctx.lineTo(g.x0, g.mid + hw[0]); ctx.closePath();
-  return { xe, xc, cap, last };
+function roundRectPath(ctx, x, y, ww, h, r) { r = Math.max(0, Math.min(r, ww / 2, h / 2)); ctx.moveTo(x + r, y); ctx.arcTo(x + ww, y, x + ww, y + h, r); ctx.arcTo(x + ww, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + ww, y, r); ctx.closePath(); }
+/* a bone's rectangle on the picture */
+function boneBox(b, n, g) {
+  const half = b.r === "S" ? 6.2 * g.s : b.r === "Z" ? 3 * g.s : Math.max(1.4, Math.min(3.2 * g.s, handHW(n, g) * 2 / Math.max(1, n) * 0.2));
+  const y = b.r === "S" ? g.mid : b.r === "Z" ? g.mid + (b.y === 0.5 ? 0 : b.y < 0.5 ? -7 : 7) * g.s : laneY(b.y, n, g), gap = Math.min(1.2, 0.18 * (b.x1 - b.x0)) * g.px;
+  return [X(g, b.x0) + gap / 2, y - half, Math.max(1, (b.x1 - b.x0) * g.px - gap), 2 * half];
 }
-/* the elements are drawn centred in their region (their number, widths and spacing are the model's; where the model's
-   pattern sits across a narrow row is not: one element settles against an edge) */
-function regionShift(w) {
-  const sum = [0, 0, 0], cnt = [0, 0, 0];
-  w.rows.forEach((r, k) => { const reg = regionOf(k); for (const [a, b] of r.runs) { sum[reg] += (a + b + 1) / 2 - r.n / 2; cnt[reg]++; } });
-  return sum.map((s, i) => cnt[i] ? -s / cnt[i] : 0);
+function drawBones(ctx, B, n, g, style) {
+  for (const b of B) { const [x, y, ww, h] = boneBox(b, n, g); roundRect(ctx, x, y, ww, h, Math.min(h / 2, 4));
+    if (style === "outline") { ctx.fillStyle = BONE_T; ctx.fill(); ctx.setLineDash([3, 2]); ctx.strokeStyle = BONE_TE; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
+    else if (style === "edge") { ctx.setLineDash([3, 2]); ctx.strokeStyle = "rgba(29,29,27,.55)"; ctx.lineWidth = 1.1; ctx.stroke(); ctx.setLineDash([]); }
+    else if (style === "grow") { ctx.fillStyle = "rgba(29,29,27,.82)"; ctx.fill(); }
+    else { ctx.fillStyle = style.okG.has(b) ? GREEN : HOT; ctx.fill(); if (!style.okG.has(b)) { ctx.fillStyle = stripes(ctx); ctx.fill(); } } }
 }
-/* which runs of a plate row cell death takes: by rank, as keptOf counts them */
-function deadRuns(q, margin) { const out = []; const mn = q % 2 ? 0 : 0.5 / q; for (let i = 0; i < q; i++) { const c = (i + 0.5) / q; out.push(margin > 0 && (c < margin || c > 1 - margin) && Math.abs(c - 0.5) > mn + 1e-9); } return out; }
-/* the rows a joint leaves out: the two between the regions and one for each joint in the digits */
-function gapRowsOf(w, P) { const s = new Set(); if (!P.joints) return s; s.add(LB.s1); s.add(LB.s2); for (const j of jointsOf(w)) s.add(Math.floor(j)); return s; }
-/* the bones: runs of Sox9 cells joined row to row into elements, cut at the joints; across, in cells from the midline.
-   Each region's count is the one most of its rows lay (in the digits, the count laid, as limbStat reads it). A row that
-   lays another count while the region settles (a few rows in a hundred) carries the bones on either side of it, so the
-   picture draws the counts the labels print */
-function bonesOf(w, P, margin) {
-  const shift = regionShift(w), gaps = gapRowsOf(w, P), out = [], nr = w.rows.length;
-  const want = [0, 1, 2].map(r => { if (r === 2 && laidOf(w)) return laidOf(w); const c = []; for (let k = 0; k < nr; k++) if (regionOf(k) === r) c.push(w.rows[k].runs.length); return c.length ? +mode(c) : 0; });
-  let open = [], pReg = -1;
-  const close = () => { for (const b of open) if (b.rows.length) out.push(b); open = []; };
-  const openAt = (k, reg, r) => { const dead = reg === 2 ? deadRuns(r.runs.length, margin) : r.runs.map(() => false); open = r.runs.map((_, i) => ({ reg, rank: i, q: r.runs.length, rows: [], dead: dead[i] })); };
-  const add = (k, reg, r) => { const c0 = shift[reg] - r.n / 2; r.runs.forEach(([a, b], i) => open[i].rows.push([k, c0 + a, c0 + b + 1])); };
-  for (let k = 0; k < nr; k++) {
-    const r = w.rows[k], reg = regionOf(k), q = r.runs.length;
-    if (gaps.has(k) || reg !== pReg) close(); pReg = reg;
-    if (gaps.has(k) || !want[reg]) continue;
-    if (q !== want[reg]) {
-      /* a stray count: carry the bones that are open, or start them where the next row of the right count (past a joint, if
-         need be) puts them: the first rows past the wrist, still settling, are drawn so */
-      if (open.length && open[0].q === want[reg]) { for (const b of open) { const l = b.rows[b.rows.length - 1]; b.rows.push([k, l[1], l[2]]); } continue; }
-      let k2 = k + 1; while (k2 < nr && regionOf(k2) === reg && (gaps.has(k2) || w.rows[k2].runs.length !== want[reg])) k2++;
-      if (!(k2 < nr && regionOf(k2) === reg)) { k2 = k - 1; while (k2 >= 0 && regionOf(k2) === reg && (gaps.has(k2) || w.rows[k2].runs.length !== want[reg])) k2--; }   /* or, at the tip, the last one before */
-      if (k2 >= 0 && k2 < nr && regionOf(k2) === reg) { close(); const r2 = w.rows[k2], c0 = shift[reg] - r2.n / 2; openAt(k, reg, r2); r2.runs.forEach(([a, b], i) => open[i].rows.push([k, c0 + a, c0 + b + 1])); continue; }
-      if (!q) continue;
-    }
-    if (open.length && open[0].q !== q) close();
-    if (!open.length) openAt(k, reg, r);
-    add(k, reg, r);
+/* the ruler, and under it the three regions (Meis, Hoxa11, Hoxa13) of a limb */
+function ruler(ctx, g, y, to) {
+  ctx.strokeStyle = MUTED; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(g, 0), y); ctx.lineTo(X(g, to), y); ctx.stroke();
+  const step = g.px >= 8 ? 10 : 20;
+  for (let k = 0; k <= to + 1e-9; k += step) { ctx.beginPath(); ctx.moveTo(X(g, k), y); ctx.lineTo(X(g, k), y + 4); ctx.stroke(); cardText(ctx, String(k), X(g, k), y + 12, { size: 12, col: MUTED, align: "center" }); }
+  cardText(ctx, "rows", X(g, to) + 8, y + 12, { size: 12, col: MUTED });
+}
+function regions(ctx, w, P, g, y, h, tag) {
+  if (!P.hox) return; const v = LB.v0 * P.f, x11 = LB.L0 + v * P.h11, top = w.tips ? w.x13 : w.x, end = tipX(w);
+  const spans = [["S", 0, Math.min(x11, top), "Meis"], ["Z", x11, top, "Hoxa11"], ["D", w.tips ? w.x13 : end, w.tips ? end : end, "Hoxa13"]];
+  for (const [r, a, b, lab] of spans) { if (b - a <= 0.05) continue; ctx.fillStyle = REGION[r]; ctx.fillRect(X(g, a), y, (b - a) * g.px, h); ctx.strokeStyle = RULE; ctx.strokeRect(X(g, a) + 0.5, y + 0.5, (b - a) * g.px - 1, h - 1);
+    if ((b - a) * g.px > 44) cardText(ctx, lab, X(g, (a + b) / 2), y + h / 2, { size: 12, italic: true, col: INK, align: "center" }); }
+  if (tag) cardText(ctx, tag, X(g, 0) - 6, y + h / 2, { size: 12, col: MUTED, align: "right" });
+}
+/* the genes over the bud (stage A): Grem1 hatching, Bmp4's dots, Shh's patch and reach, Fgf8 along each tip */
+function genes(ctx, w, P, g) {
+  const end = tipX(w), H = w.tips ? handHW(w.n, g) : 16 * g.s;
+  ctx.save(); tissuePath(ctx, w, P, g); ctx.clip();
+  if (P.loop) {
+    for (let x = 0; x < end + 1; x += 1) { const a = clamp01(gremAt(x, P) / (LB.G0 * 2.2)); if (a < 0.03) continue; ctx.globalAlpha = 0.08 + 0.4 * a; ctx.fillStyle = hatch(ctx); ctx.fillRect(X(g, x), g.mid - H - 4, g.px + 0.6, 2 * H + 8); }
+    ctx.globalAlpha = 1; ctx.fillStyle = HOT;
+    for (const [x, yy, r] of DOTS) { if (x > end + 1) break; if (r < bmpAt(x, P) * 0.7 - 0.05) { ctx.beginPath(); ctx.arc(X(g, x), g.mid + yy * (H + 4), 1.3, 0, 2 * Math.PI); ctx.fill(); } }
   }
-  close(); return out;
+  if (P.shh && P.zrs > 0) { const a = 0.35 + 0.5 * clamp01(P.zrs / 2); ctx.globalAlpha = a; ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.ellipse(X(g, Math.min(end * 0.55, 16)), g.mid + H, Math.max(8, 6 * g.px), 10 * g.s, 0, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (P.shh && P.zrs > 0) { const R = reachOf(P); if (R > 0) { ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = ORANGE; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(g, R), g.mid - 112); ctx.lineTo(X(g, R), g.mid + 112); ctx.stroke(); ctx.restore();
+    cardText(ctx, "Shh reaches", X(g, R) + 4, g.mid - 106, { size: 12, col: ORANGE }); } }
+  /* Fgf8 along each tip: solid while it is made, dashed once the tip has stopped */
+  const rim = (x, y0, y1, on) => { ctx.save(); ctx.strokeStyle = on ? BLUE : MUTED; ctx.lineWidth = on ? 3.4 : 1.4; if (!on) ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(g, x) + 1, y0); ctx.lineTo(X(g, x) + 1, y1); ctx.stroke(); ctx.restore(); };
+  if (!w.tips) { const hw = (P.hox && end > LB.L0 + LB.v0 * P.f * P.h11 ? 16 : 13) * g.s; rim(end + hw / g.px, g.mid - 9 * g.s, g.mid + 9 * g.s, !w.over); }
+  else { const lw = Math.min(11 * g.s, handHW(w.n, g) * 2 / w.n * 0.48); for (const tp of w.tips) { const yy = laneY(tp.y, w.n, g); rim(tp.x + lw * 0.8 / g.px, yy - lw * 0.7, yy + lw * 0.7, tp.on && !w.over); } }
 }
-/* one bone: its edges row by row, rounded at both ends */
-function bonePath(ctx, g, rows) {
-  const n = rows.length, xs = rows.map(r => X(g, r[0] + 0.5)), ts = rows.map(r => g.mid + r[1] * g.ch), bs = rows.map(r => g.mid + r[2] * g.ch);
-  const xL = X(g, rows[0][0]) + 0.5, xR = X(g, rows[n - 1][0] + 1) - 0.5;
-  ctx.beginPath(); ctx.moveTo(xL, (ts[0] + bs[0]) / 2); ctx.quadraticCurveTo(xL, ts[0], xs[0], ts[0]);
-  for (let i = 1; i < n; i++) ctx.lineTo(xs[i], ts[i]);
-  ctx.quadraticCurveTo(xR, ts[n - 1], xR, (ts[n - 1] + bs[n - 1]) / 2); ctx.quadraticCurveTo(xR, bs[n - 1], xs[n - 1], bs[n - 1]);
-  for (let i = n - 2; i >= 0; i--) ctx.lineTo(xs[i], bs[i]);
-  ctx.quadraticCurveTo(xL, bs[0], xL, (ts[0] + bs[0]) / 2); ctx.closePath();
-}
-/* the digits as tracks across the plate's rows (rank by rank, in the rows that lay the full count): where each one sits */
-function digitTracks(w, laid) {
-  const shift = regionShift(w), t = Array.from({ length: laid }, () => ({ c: 0, hw: 0, n: 0, last: 0 }));
-  for (let k = LB.s2; k < w.rows.length; k++) { const r = w.rows[k]; if (r.runs.length !== laid) continue;
-    r.runs.forEach(([a, b], i) => { const d = t[i]; d.c += shift[2] - r.n / 2 + (a + b + 1) / 2; d.hw += (b - a + 1) / 2; d.n++; d.last = k; }); }
-  return t.map(d => d.n ? { c: d.c / d.n, hw: d.hw / d.n, last: d.last } : null);
-}
-/* o: genes (stage A's four genes over the bud), skel (Sox9's cells), small (no flank) */
 function drawLimb(ctx, w, P, g, o) {
-  o = o || {}; const hw = halfWidths(w, P, g), n = hw.length, done = w.over, st = limbStat(w, P);
-  const carve = o.skel && P.sox && done && P.carve, margin = carve ? marginOf(P.bm) : 0, web = carve ? webOf(P.bm) : 1;
-  /* the flank */
-  if (!o.small) { ctx.fillStyle = FLANK; ctx.fillRect(0, g.mid - 120, g.x0, 240); ctx.strokeStyle = "#cfc8b4"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g.x0, g.mid - 120); ctx.lineTo(g.x0, g.mid + 120); ctx.stroke(); }
-  /* the tissue: a paddle while it grows; once stopped, what cell death leaves, the rest a dashed outline */
-  const tip = limbPath(ctx, w, P, g, hw), lw = o.small ? 1 : 1.3;
-  const cut = carve && (margin > 0 || web < 1) && st.laid > 0 && w.rows.length > LB.s2 + 2;
-  if (!cut) { ctx.fillStyle = TISSUE; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = lw; ctx.stroke(); }
-  else {
-    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
-    const Lp = w.rows.length - LB.s2, jt = jointsOf(w), palm = P.joints && jt.length && jt[0] - LB.s2 < Lp - 1 ? jt[0] - LB.s2 : 0.3 * Lp, webTo = palm + web * (Lp - palm), xw = X(g, LB.s2 + webTo);
-    const tr = digitTracks(w, st.laid), dead = deadRuns(st.laid, margin), live = tr.filter((d, i) => d && !dead[i]);
-    const lo = live.length ? Math.min(...live.map(d => d.c - d.hw)) - 1.6 : -1, hi = live.length ? Math.max(...live.map(d => d.c + d.hw)) + 1.6 : 1;
-    /* each living digit past the web: a finger of tissue round it */
-    for (const d of live) { const x0 = xw - 4, x1 = X(g, d.last + 1) + 3, y0 = g.mid + (d.c - d.hw - 0.55) * g.ch, hh = (2 * d.hw + 1.1) * g.ch; if (x1 <= x0) continue;
-      roundRect(ctx, x0, y0, x1 - x0, hh, hh / 2); ctx.fillStyle = TISSUE; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = lw; ctx.stroke(); }
-    /* the limb to row 30, and the palm and web: cut in from the edges as far as cell death went */
-    ctx.save(); ctx.beginPath(); ctx.rect(-10, g.mid - 150, X(g, LB.s2) + 10, 300);
-    if (margin > 0) ctx.rect(X(g, LB.s2), g.mid + lo * g.ch, xw - X(g, LB.s2), (hi - lo) * g.ch); else ctx.rect(X(g, LB.s2), g.mid - 150, xw - X(g, LB.s2), 300);
-    ctx.clip(); limbPath(ctx, w, P, g, hw); ctx.fillStyle = TISSUE; ctx.fill(); ctx.strokeStyle = EDGE; ctx.lineWidth = lw; ctx.stroke(); ctx.restore();
-    if (margin > 0) { ctx.strokeStyle = EDGE; ctx.lineWidth = lw; ctx.beginPath(); for (const y of [lo, hi]) { ctx.moveTo(X(g, LB.s2) + 2, g.mid + y * g.ch); ctx.lineTo(xw, g.mid + y * g.ch); } ctx.stroke(); }
-  }
-  /* stage A's genes over the bud */
-  if (o.genes) {
-    ctx.save(); limbPath(ctx, w, P, g, hw); ctx.clip();
-    const R = reachG(P), tipX = tip.xe;
-    if (P.shh) {
-      for (let k = 0; k < n; k++) { const a = k < R ? 0.12 + 0.4 * (1 - k / R) : 0; if (a <= 0) continue; ctx.globalAlpha = a; ctx.fillStyle = ORANGE; ctx.fillRect(X(g, k), g.mid - 150, g.px + 0.6, 300); }
-      ctx.globalAlpha = 1; ctx.fillStyle = ORANGE; const kk = Math.min(n, 12); for (let k = 2; k < kk; k++) ctx.fillRect(X(g, k), g.mid + hw[k] - 3.4 * g.ch, g.px + 0.6, 3.4 * g.ch);
-    }
-    if (P.grem) { ctx.fillStyle = hatchFill(ctx);
-      for (let k = 0; k < n; k++) { const a = Math.min(0.75, gremAt(k + 0.5, P) / LB.G0 * 0.65); if (a < 0.04) continue; ctx.globalAlpha = a; ctx.fillRect(X(g, k), g.mid - 150, g.px + 0.6, 300); }
-      const a = Math.min(0.75, gremAt(w.L, P) / LB.G0 * 0.65); if (a >= 0.04) { ctx.globalAlpha = a; ctx.fillRect(X(g, n), g.mid - 150, tipX - X(g, n) + 2, 300); }
-      ctx.globalAlpha = 1; }
-    if (P.bmp) { ctx.fillStyle = HOT; for (const [x, y, u] of DOTS) { if (x > tipX) continue; const k = (x - g.x0) / g.px, b = 1 / (1 + gremAt(Math.min(k, w.L), P)); if (u < b) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 2 * Math.PI); ctx.fill(); } } }
-    ctx.restore();
-    if (P.shh) { const x = X(g, R); ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = ORANGE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, g.mid - 106); ctx.lineTo(x, g.mid + 104); ctx.stroke(); ctx.restore();
-      cardText(ctx, "Shh reaches", x, g.mid + 115, { size: 13, col: INK, align: "center" }); }
-  }
-  /* Sox9's cells, joined into bones: a joint is a row left out; a digit cell death takes is a dashed outline */
-  if (o.skel && P.sox) for (const b of bonesOf(w, P, margin)) { bonePath(ctx, g, b.rows);
-    if (b.dead) { ctx.save(); ctx.setLineDash([3, 2]); ctx.strokeStyle = MUTED; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } else { ctx.fillStyle = INK; ctx.fill(); } }
-  /* the cells along the tip still making Fgf8 */
-  if (w.ridge && !w.ran) { ctx.strokeStyle = BLUE; ctx.lineWidth = o.small ? 3 : 5.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.ellipse(tip.xc, g.mid, tip.cap, tip.last, 0, -Math.PI / 2 + 0.25, Math.PI / 2 - 0.25); ctx.stroke(); ctx.lineCap = "butt"; }
-  else if (o.genes && !w.ran) { ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = BLUE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(tip.xc, g.mid, tip.cap + 3, tip.last + 3, 0, -Math.PI / 2 + 0.25, Math.PI / 2 - 0.25); ctx.stroke(); ctx.restore(); }
-  return { st, tip, hw };
+  o = o || {};
+  ctx.save(); tissuePath(ctx, w, P, g); ctx.strokeStyle = EDGE; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = o.faint ? "rgba(242,233,212,.62)" : TISSUE; ctx.fill(); ctx.restore();
+  if (o.genes) genes(ctx, w, P, g);
+  const B = skeleton(w, P);
+  drawBones(ctx, B, w.n, g, o.score || "grow");
+  return B;
 }
-/* the ruler under a limb: rows of cells from the body; the stretch the limb covers now drawn heavy, its length under its end */
-function ruler(ctx, g, y, to, L) {
-  ctx.strokeStyle = MUTED; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g.x0, y); ctx.lineTo(X(g, to), y); ctx.stroke();
-  for (let k = 0; k <= to; k += 10) { const x = X(g, k); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + (k % 20 ? 3 : 5)); ctx.stroke(); if (!(k % 20)) cardText(ctx, String(k), x, y + 14, { size: 12.5, col: MUTED, align: "center" }); }
-  cardText(ctx, "rows of cells from the body", X(g, to), y - 9, { size: 12.5, col: MUTED, align: "right" });
-  if (L != null) { const xe = X(g, Math.min(L, to)); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.x0, y); ctx.lineTo(xe, y); ctx.stroke();
-    const t = Math.round(L) + " rows", wd = (ctx.font = "13px -apple-system, sans-serif", ctx.measureText(t).width);
-    cardText(ctx, t, Math.max(g.x0 + wd / 2, Math.min(X(g, to) - wd / 2, xe)), y + 30, { size: 13, align: "center" }); }
+/* the gauge: Bmp4 at the tip (the highest of the digits' tips), against the .5 that stops a tip */
+function gauge(ctx, w, P, x, y) {
+  const b = !P.loop ? 0 : w.tips ? Math.max(...w.tips.map(t => bmpAt(t.x, P, t.y))) : bmpAt(w.x, P), ww = 150, h = 12;
+  ctx.fillStyle = "#f3f1ea"; ctx.fillRect(x, y, ww, h); ctx.fillStyle = HOT; ctx.fillRect(x, y, ww * clamp01(b), h);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + ww * LB.thB, y - 4); ctx.lineTo(x + ww * LB.thB, y + h + 4); ctx.stroke();
+  cardText(ctx, "Bmp4 at the tip", x, y - 11, { size: 12, col: MUTED }); cardText(ctx, "tip stops", x + ww * LB.thB + 4, y + h + 10, { size: 12, col: MUTED });
 }
-/* each part counted, under the limb: the bone near the body, the pair, the digits (and their bones), what cell death took.
-   A label stays inside the picture, however short its stretch */
-function spans(ctx, w, P, g, st, y) {
-  if (!P.sox || !w.rows.length) return;
-  const sp = (a, b, text, left) => { if (b <= a) return; const xa = X(g, a) + 1, xb = X(g, b) - 1;
-    ctx.strokeStyle = MUTED; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xa, y - 4); ctx.lineTo(xa, y); ctx.lineTo(xb, y); ctx.lineTo(xb, y - 4); ctx.stroke();
-    ctx.font = "13px -apple-system, sans-serif"; const wd = ctx.measureText(text).width, xc = left ? xa + wd / 2 : Math.max(4 + wd / 2, (xa + xb) / 2);
-    cardText(ctx, text, Math.min(756 - wd / 2, xc), y + 13, { size: 13, align: "center" }); };
-  const nr = w.rows.length, at = k => w.rows[k] ? w.rows[k].runs.length : 0, bones = n => n + (n === 1 ? " bone" : " bones");
-  sp(0, Math.min(nr, LB.s1), bones(at(Math.min(nr, LB.s1) - 1)));
-  if (nr > LB.s1) sp(LB.s1, Math.min(nr, LB.s2), bones(at(Math.min(nr, LB.s2) - 1)));
-  if (nr > LB.s2 + 4) { let t = st.kept + (st.kept === 1 ? " digit" : " digits"); if (P.joints && w.over) t += ", " + bones(st.segs) + (st.kept === 1 ? " in it" : " in each");
-    if (st.lost) t += " (" + st.lost + " lost to cell death)"; else if (w.over && st.web >= 0.25 && st.kept > 1) t += ", webbed";
-    sp(LB.s2, nr, t, true); }
-}
-/* the genes in the picture, from x; the running clock sits alone in the corner to their left */
-function legend(ctx, items, x, y) {
-  for (const [kind, name, on] of items) { ctx.globalAlpha = on ? 1 : 0.35;
-    if (kind === "rim") { ctx.strokeStyle = BLUE; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 18, y); ctx.stroke(); }
-    else { ctx.fillStyle = kind === "shh" ? ORANGE : kind === "sox" ? INK : "#fff"; ctx.fillRect(x, y - 6, 18, 12);
-      if (kind === "grem") { ctx.save(); ctx.globalAlpha = on ? 0.75 : 0.3; ctx.fillStyle = hatchFill(ctx); ctx.fillRect(x, y - 6, 18, 12); ctx.restore(); }
-      if (kind === "bmp") { ctx.fillStyle = HOT; for (const [dx, dy] of [[4, -2], [11, 2], [15, -3], [7, 4]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, 1.8, 0, 2 * Math.PI); ctx.fill(); } }
-      ctx.strokeStyle = INK; ctx.lineWidth = 0.8; ctx.strokeRect(x, y - 6, 18, 12); }
-    cardText(ctx, name, x + 24, y, { size: 13.5, italic: true, col: on ? INK : MUTED }); ctx.globalAlpha = 1;
-    x += 24 + ctx.measureText(name).width + 22; }
-}
-const clock = (ctx, h) => cardText(ctx, "hour " + h.toFixed(1), 4, 14, { size: 13, mono: true, col: MUTED });
-
-/* ---------- stage A: the bud and its four genes ---------- */
-function paintBud() {
-  const { ctx } = frameCanvas($("A_bud"), 760, 340), w = SA.w, P = SA.P, g = G_A, all = P.bmp && P.grem && P.shh;
-  clock(ctx, w.tEnd == null ? w.t : w.tEnd);
-  legend(ctx, [["rim", "Fgf8", 1], ["bmp", "Bmp4", P.bmp], ["grem", "Grem1", P.grem], ["shh", "Shh", P.shh]], 104, 14);
-  drawLimb(ctx, w, P, g, { genes: true });
-  /* where the tip was every 5 hours */
-  let lastX = -99;
-  SA.hist.forEach((L, i) => { if (!i || i % 5) return; const x = X(g, L); ctx.fillStyle = MUTED; ctx.beginPath(); ctx.moveTo(x, 58); ctx.lineTo(x - 4, 51); ctx.lineTo(x + 4, 51); ctx.closePath(); ctx.fill();
-    if (x - lastX >= 30) { cardText(ctx, i + " h", x, 43, { size: 12.5, col: MUTED, align: "center" }); lastX = x; } });
-  ruler(ctx, g, 304, LB.maxL, w.L);
-  /* where the limb stops with every gene at x 1 */
-  if (all) { const x = X(g, REF.L); ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(x, 302); ctx.lineTo(x - 5, 292); ctx.lineTo(x + 5, 292); ctx.closePath(); ctx.fill();
-    cardText(ctx, "×1 stops here", x + 9, 293, { size: 13, col: INK }); }
-  /* Bmp4 at the tip, against the level that shuts Fgf8 off */
-  if (P.bmp) { const b = tipBmp(w, P), x0 = 600, x1 = 750, y = 14;
-    cardText(ctx, "Bmp4 at the tip", x0 - 8, y, { size: 13, align: "right" });
-    ctx.fillStyle = "#fff"; ctx.fillRect(x0, y - 6, x1 - x0, 12); ctx.fillStyle = HOT; ctx.fillRect(x0, y - 6, (x1 - x0) * clamp01(b), 12); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(x0, y - 6, x1 - x0, 12);
-    const xm = x0 + (x1 - x0) * LB.thB; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xm, y - 9); ctx.lineTo(xm, y + 9); ctx.stroke();
-    cardText(ctx, "Fgf8 off", xm, y + 17, { size: 12.5, col: MUTED, align: "center" }); }
+const G_A = { x0: 40, px: 5.5, mid: 140, s: 2.2 };
+function paintA() {
+  const S = SA, { ctx } = frameCanvas($("A_limb"), 760, 350), w = S.w, P = S.P;
+  drawLimb(ctx, w, P, G_A, { genes: true });
+  ruler(ctx, G_A, 272, 120);
+  if (P.hox) regions(ctx, w, P, G_A, 296, 18, "");
+  cardText(ctx, hLab(Math.round(w.t)), 750, 20, { size: 15, bold: true, align: "right" });
+  gauge(ctx, w, P, 560, 50);
+  const st = limbStat(w, P);
+  let msg = w.ran ? "past the edge: the tip never stopped" : w.over ? "stopped at " + st.L.toFixed(1) + " rows, hour " + st.hours.toFixed(1) : "growing: " + st.L.toFixed(1) + " rows";
+  if (P.hox && w.over && !w.ran) msg += st.n ? " · " + st.n + (st.n === 1 ? " digit" : " digits") + ", bones " + st.segs.join("-") : " · no digits";
+  cardText(ctx, msg, 40, 336, { size: 13.5, col: INK });
   ctx.restore();
 }
-/* ---------- stages B and C: the limb's skeleton ---------- */
-function paintSkel(cvId, S) {
-  const { ctx } = frameCanvas($(cvId), 760, 350), w = S.w, P = S.P, g = G_MAIN;
-  clock(ctx, w.tEnd == null ? w.t : w.tEnd);
-  legend(ctx, [["rim", "Fgf8", 1], ["sox", "Sox9", P.sox]], 104, 14);
-  const { st } = drawLimb(ctx, w, P, g, { skel: true });
-  spans(ctx, w, P, g, st, 276);
-  ruler(ctx, g, 312, 100, w.L);
+/* stage B: the outline's scale, so the larger of the two limbs fills the picture */
+function gB() { const a = ANIMALS[SB.target], L = Math.max(a.st.L, 50) * 1.12; return { x0: 74, px: Math.min(9, 600 / L), mid: 140, s: 2 }; }
+function paintB() {
+  const S = SB, { ctx } = frameCanvas($("B_limb"), 760, 360), w = S.w, P = S.P, a = ANIMALS[S.target], g = gB();
+  const to = Math.min(Math.floor((760 - 140 - g.x0) / g.px / 10) * 10, 120);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 30, X(g, to) + 40, 242); ctx.clip();
+  const GB = skeleton(w, P), m = w.over ? matchOf(GB, a.B) : null;
+  drawBones(ctx, a.B, a.w.n, g, "outline");
+  if (m) for (const b of a.B) if (!m.okT.has(b)) { const [x, y, ww, h] = boneBox(b, a.w.n, g); roundRect(ctx, x - 1, y - 1, ww + 2, h + 2, 4); ctx.setLineDash([4, 2]); ctx.strokeStyle = HOT; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.save(); tissuePath(ctx, w, P, g); ctx.strokeStyle = "rgba(156,148,128,.8)"; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+  drawBones(ctx, GB, w.n, g, m || "grow");
+  /* the outline's edges again, over the limb, so both are seen where they overlap */
+  drawBones(ctx, a.B.filter(b => !m || m.okT.has(b)), a.w.n, g, "edge");
   ctx.restore();
+  ruler(ctx, g, 280, to);
+  regions(ctx, a.w, a.P, g, 300, 14, "outline"); regions(ctx, w, P, g, 318, 14, "this limb");
+  cardText(ctx, hLab(Math.round(w.t)), 750, 20, { size: 15, bold: true, align: "right" });
+  cardText(ctx, a.name, 20, 20, { size: 15, bold: true });
+  if (m) { const ok = m.ok, why = m.dG !== m.dT ? "; a match needs the same digits, " + m.dT : m.score < MT.ok ? "; a match is 80%" : "";
+    cardText(ctx, (ok ? "✓ " : "✗ ") + m.hit + " of " + Math.max(m.nG, m.nT) + " bones line up (" + Math.round(m.score * 100) + "%)" + (ok ? ": a match" : why), 20, 348, { size: 14, bold: true, col: ok ? "#2e4410" : "#7a2418" }); }
+  else cardText(ctx, w.ran ? "past the edge: the tip never stopped" : "growing over the outline …", 20, 348, { size: 13.5, col: MUTED });
+  ctx.restore();
+  /* the readout beside it: this limb and the outline, part by part */
+  const st = limbStat(w, P), ta = a.st, f1 = v => v.toFixed(1), row = (lab, mine, theirs) => "<div><span class=\"lab\">" + lab + "</span> <b>" + mine + "</b> <span class=\"muted\">· outline " + theirs + "</span></div>";
+  const html = !w.over ? '<div class="muted">The limb is still growing.</div>' :
+    row("digits", st.n, ta.n) + row("bones in each digit", st.segs.join("-") || "–", ta.segs.join("-")) +
+    row("Meis region bone", f1(st.up) + " rows", f1(ta.up) + " rows") + row("Hoxa11 region bones", f1(st.fore) + " rows", f1(ta.fore) + " rows") +
+    row("Hoxa13 region", f1(st.hand) + " rows", f1(ta.hand) + " rows") + row("the whole limb", f1(st.L) + " rows, hour " + f1(st.hours), f1(ta.L) + " rows, hour " + f1(ta.hours));
+  if ($("B_match").innerHTML !== html) $("B_match").innerHTML = html;
+}
+/* the six small skeletons beside stage B, drawn the same way to one scale each */
+function paintCards() {
+  ANIMALS.forEach((a, i) => { const cv = $("B_cv" + i); if (!cv) return; const { ctx } = frameCanvas(cv, 440, 84), L = Math.max(a.st.L, 40), g = { x0: 8, px: 420 / (L * 1.04), mid: 42, s: 0.62 };
+    drawBones(ctx, a.B, a.w.n, g, "grow"); ctx.restore();
+    const li = cv.closest("li"); if (li) li.classList.toggle("sel", i === SB.target); });
 }
 
-/* ====== the animals of stage C: each a limb this same model grows at one setting of the four genes ======
-   ok() is what a student's finished limb needs to be like it, sized on the idea and not on the counts: a skink's short
-   limb with two or three digits, none lost; a horse's long limb with one digit left after cell death; a camel's two left
-   after cell death; a bat's five webbed digits on a long hand of few, long bones; an ichthyosaur's six or more webbed
-   digits of many short bones. The human limb the stage opens on is none of them, no setting is two of them, and each is
-   met by a region of the sliders (the check re-measures all of this). */
-const CARDS = [
-  { id: "skink", Ps: [{ sh: 0.25 }, { sh: 0.2 }], ok: s => s.kept >= 2 && s.kept <= 3 && s.lost === 0 && s.L <= 50 },
-  { id: "horse", Ps: [{ gr: 2, bm: 2 }, { gr: 2.8, bm: 2.5 }], ok: s => s.kept === 1 && s.lost >= 2 && s.L >= 65 },
-  { id: "camel", Ps: [{ sh: 0.6, gr: 2, bm: 1.7 }, { sh: 0.5, gr: 2, bm: 1.7 }, { sh: 2.5, bm: 2 }, { sh: 2, bm: 2 }], ok: s => s.kept === 2 && s.lost >= 2 },
-  { id: "bat", Ps: [{ f: 1.4, gr: 2.8, bm: 0.2 }, { f: 1.7, gr: 4, bm: 0 }], ok: s => s.kept === 5 && s.lost === 0 && s.web >= 0.6 && s.hand >= 36 && s.segs <= 4 },
-  { id: "ichthyosaur", Ps: [{ f: 0.5, sh: 2, gr: 2, bm: 0 }, { f: 0.5, sh: 2.5, gr: 2, bm: 0 }], ok: s => s.kept >= 6 && s.lost === 0 && s.web >= 0.6 && s.segs >= 8 }
-];
-const animalOf = s => CARDS.filter(c => c.ok(s)).map(c => c.id).join("+") || "none";
-/* each card is grown on this page's limb seed at the first of its settings that makes that animal and no other (where a
-   setting sits on an edge between two digit counts, a few seeds in a hundred lay the other count) */
-function cardsGrow() {
-  for (const c of CARDS) { if (c.w) continue;
-    for (const P of c.Ps) { const Pf = Object.assign({}, HUMAN, P), w = limbGrow(Pf, LIMB_SEED), st = limbStat(w, Pf);
-      if (!c.w || animalOf(st) === c.id && animalOf(c.st) !== c.id) { c.P = P; c.Pfull = Pf; c.w = w; c.st = st; }
-      if (animalOf(st) === c.id) break; } }
-}
-/* a card: the same picture at the same scale as the main one, cut to the limb's own height */
-function paintCard(i) {
-  const c = CARDS[i]; if (!c.w) return; const hw = Math.max(...halfWidths(c.w, c.Pfull, G_MAIN)), fh = 2 * hw + 12, g = Object.assign({}, G_MAIN, { x0: 4, mid: fh / 2 });
-  const { ctx } = frameCanvas($("C_cv" + i), 600, fh);
-  drawLimb(ctx, c.w, c.Pfull, g, { skel: true, small: true });
-  ctx.restore();
-}
-function paintCards() { cardsGrow(); for (let i = 0; i < CARDS.length; i++) paintCard(i); }
-
-/* ====== stage D: the map, the limb at a cell, clade 1's tree, the 16 clades ====== */
-let MAP = null;
-const getMap = () => MAP || (MAP = mapNew(LIMB_SEED));
-const MP = { x0: 70, y0: 10, cw: 40.2, ch: 24 };
-const NU = LV.sh.length, NV = LV.bm.length;
+/* ---------- stage C ---------- */
+const MP = { x0: 70, y0: 10, cw: 50.7, ch: 26 };
 const cellX = u => MP.x0 + (u + 0.5) * MP.cw, cellY = v => MP.y0 + (NV - 1 - v + 0.5) * MP.ch;
 function paintMap() {
-  const { ctx } = frameCanvas($("D_map"), 760, 300), m = getMap(), S = SD;
-  for (let v = 0; v < NV; v++) { cardText(ctx, xLab(LV.bm[v]), MP.x0 - 6, cellY(v), { size: 12.5, col: MUTED, align: "right" });
-    for (let u = 0; u < NU; u++) { const x = MP.x0 + u * MP.cw, y = MP.y0 + (NV - 1 - v) * MP.ch, d = m.kept[v][u], l = m.lost[v][u];
+  const { ctx } = frameCanvas($("C_map"), 760, 270), m = getMap(), S = SC;
+  for (let v = 0; v < NV; v++) { cardText(ctx, vLab(LV.gli[v]), MP.x0 - 6, cellY(v), { size: 12.5, col: MUTED, align: "right" });
+    for (let u = 0; u < NU; u++) { const x = MP.x0 + u * MP.cw, y = MP.y0 + (NV - 1 - v) * MP.ch, d = m.d[v][u];
       ctx.fillStyle = dShade(d); ctx.fillRect(x + 1, y + 1, MP.cw - 2, MP.ch - 2);
-      cardText(ctx, String(d), x + (l ? 10 : MP.cw / 2), y + MP.ch / 2, { size: 13, bold: true, col: dInk(d), align: "center" });
-      if (l) cardText(ctx, "✗" + l, x + MP.cw - 3, y + MP.ch / 2, { size: 12.5, col: dInk(d), align: "right" }); } }
-  for (let u = 0; u < NU; u++) cardText(ctx, xLab(LV.sh[u]), cellX(u), MP.y0 + NV * MP.ch + 12, { size: 12.5, col: MUTED, align: "center" });
-  cardText(ctx, "Shh transcription", MP.x0 + NU * MP.cw / 2, 285, { size: 13, col: MUTED, align: "center" });
-  ctx.save(); ctx.translate(12, MP.y0 + NV * MP.ch / 2); ctx.rotate(-Math.PI / 2); cardText(ctx, "Bmp4 between the digits", 0, 0, { size: 13, col: MUTED, align: "center" }); ctx.restore();
-  /* the cell chosen; clade 1's living species where they are now */
+      cardText(ctx, String(d), x + MP.cw / 2, y + MP.ch / 2, { size: 13, bold: true, col: d === 0 ? MUTED : dInk(d), align: "center" }); } }
+  for (let u = 0; u < NU; u++) cardText(ctx, vLab(LV.zrs[u]), cellX(u), MP.y0 + NV * MP.ch + 12, { size: 12.5, col: MUTED, align: "center" });
+  cardText(ctx, "ZRS activity (Shh's limb enhancer)", MP.x0 + NU * MP.cw / 2, 258, { size: 13, col: MUTED, align: "center" });
+  ctx.save(); ctx.translate(14, MP.y0 + NV * MP.ch / 2); ctx.rotate(-Math.PI / 2); cardText(ctx, "Gli3", 0, 0, { size: 13, col: MUTED, align: "center" }); ctx.restore();
   const [cu, cv] = S.cell, xs = MP.x0 + cu * MP.cw, ys = MP.y0 + (NV - 1 - cv) * MP.ch;
   ctx.strokeStyle = HOT; ctx.lineWidth = 2.4; ctx.strokeRect(xs + 1.5, ys + 1.5, MP.cw - 3, MP.ch - 3);
   if (S.cl) for (const s of cbLiving(S.cl[0])) { ctx.beginPath(); ctx.arc(cellX(s.u), cellY(s.v), 2.6, 0, 2 * Math.PI); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke(); }
   ctx.restore();
 }
 function paintCellLimb() {
-  const { ctx } = frameCanvas($("D_limb"), 760, 150), m = getMap(), [u, v] = SD.cell, P = Object.assign({}, HUMAN, { sh: LV.sh[u], bm: LV.bm[v] });
-  const g = { x0: 26, px: 4.6, mid: 75, ch: 3.3 };
-  drawLimb(ctx, m.limbs[u], P, g, { skel: true, small: true });
-  const st = limbStat(m.limbs[u], P);
-  cardText(ctx, "the limb at the cell outlined", 480, 50, { size: 13.5, col: MUTED });
-  cardText(ctx, "Shh " + xLab(LV.sh[u]) + ",  Bmp4 " + xLab(LV.bm[v]), 480, 74, { size: 13.5 });
-  cardText(ctx, st.kept + (st.kept === 1 ? " digit" : " digits") + (st.lost ? ", " + st.lost + " lost to cell death" : st.web >= 0.25 && st.kept > 1 ? ", webbed" : ""), 480, 98, { size: 13.5 });
+  const { ctx } = frameCanvas($("C_limb"), 760, 140), m = getMap(), [u, v] = SC.cell, c = m.limbs[v][u], g = { x0: 20, px: 4.6, mid: 64, s: 0.62 };
+  drawLimb(ctx, c.w, c.P, g, {});
+  cardText(ctx, "the limb at the cell outlined", 470, 40, { size: 13.5, col: MUTED });
+  cardText(ctx, "ZRS " + vLab(LV.zrs[u]) + ",  Gli3 " + vLab(LV.gli[v]), 470, 64, { size: 13.5 });
+  cardText(ctx, c.st.n ? c.st.n + (c.st.n === 1 ? " digit" : " digits") + ", bones " + c.st.segs.join("-") : "no digits: it stopped at " + c.st.L.toFixed(1) + " rows, before Hoxa13", 470, 88, { size: 13.5 });
   ctx.restore();
 }
-/* clade 1's tree: each species a line from the step it split off, shaded by its digits, dashed where it has lost digits to
-   cell death; a dot where its digits changed; x where it was lost */
 function paintTree() {
-  const W = 760, H = 280, px = 14, pw = 660, py = 24, ph = 226, { ctx } = frameCanvas($("D_tree"), W, H), xs = t => px + t / CB.steps * pw;
+  const W = 760, H = 280, px = 14, pw = 660, py = 24, ph = 226, { ctx } = frameCanvas($("C_tree"), W, H), xs = t => px + t / CB.steps * pw;
   for (let t = 0; t <= CB.steps; t += 100) cardText(ctx, "step " + t, Math.max(26, Math.min(px + pw - 22, xs(t))), py + ph + 18, { size: 12.5, col: MUTED, align: "center" });
-  for (let d = 1; d <= 9; d++) { ctx.fillStyle = dShade(d); ctx.fillRect(px + pw + 34, py + 22 + (9 - d) * 22, 18, 20); cardText(ctx, String(d), px + pw + 43, py + 32 + (9 - d) * 22, { size: 12.5, bold: true, col: dInk(d), align: "center" }); }
-  cardText(ctx, "digits", px + pw + 43, py + 8, { size: 12.5, col: MUTED, align: "center" });
+  for (let d = 0; d <= 9; d++) { ctx.fillStyle = dShade(d); ctx.fillRect(px + pw + 34, py + 12 + (9 - d) * 21, 18, 19); ctx.strokeStyle = RULE; ctx.strokeRect(px + pw + 34.5, py + 12.5 + (9 - d) * 21, 17, 18); cardText(ctx, String(d), px + pw + 43, py + 22 + (9 - d) * 21, { size: 12.5, bold: true, col: d === 0 ? MUTED : dInk(d), align: "center" }); }
+  cardText(ctx, "digits", px + pw + 43, py, { size: 12.5, col: MUTED, align: "center" });
   cardText(ctx, "clade 1", px, 10, { size: 13.5, bold: true, col: INK });
-  const c = SD.cl ? SD.cl[0] : null; if (!c) { ctx.restore(); return; }
+  const c = SC.cl ? SC.cl[0] : null; if (!c) { cardText(ctx, "click a cell on the map to found the clades there", px, py + 40, { size: 13.5, col: MUTED }); ctx.restore(); return; }
   const kids = new Map(); for (const s of c.sp) if (s.parent >= 0) { if (!kids.has(s.parent)) kids.set(s.parent, []); kids.get(s.parent).push(s); }
   const order = []; const walk = s => { order.push(s); (kids.get(s.id) || []).slice().sort((a, b) => b.born - a.born).forEach(walk); }; walk(c.sp[0]);
   const rowH = Math.min(14, ph / Math.max(1, order.length)), y = new Map(order.map((s, i) => [s.id, py + rowH * (i + 0.5)])), lw = Math.max(1.4, Math.min(5, rowH * 0.62));
@@ -1019,25 +846,23 @@ function paintTree() {
   for (const s of order) if (s.parent >= 0) { ctx.beginPath(); ctx.moveTo(xs(s.born), y.get(s.parent)); ctx.lineTo(xs(s.born), y.get(s.id)); ctx.stroke(); }
   for (const s of order) { const end = s.died == null ? c.t : s.died, yy = y.get(s.id);
     for (let i = 0; i < s.h.length; i++) { const t0 = s.h[i][0], t1 = i + 1 < s.h.length ? s.h[i + 1][0] : end; if (t0 > end) break;
-      ctx.strokeStyle = dShade(s.h[i][1]); ctx.lineWidth = lw; ctx.setLineDash(s.h[i][2] > 0 ? [4, 3] : []);
+      ctx.strokeStyle = s.h[i][1] === 0 ? "#cfcabb" : dShade(s.h[i][1]); ctx.lineWidth = lw; ctx.setLineDash(s.h[i][1] === 0 ? [4, 3] : []);
       ctx.beginPath(); ctx.moveTo(xs(t0), yy); ctx.lineTo(xs(Math.max(t0 + 0.6, Math.min(t1, end))), yy); ctx.stroke(); }
     ctx.setLineDash([]);
     for (let i = 1; i < s.h.length; i++) if (s.h[i][1] !== s.h[i - 1][1]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(xs(s.h[i][0]), yy, Math.max(2, lw * 0.55), 0, 2 * Math.PI); ctx.fill(); }
     if (s.died != null) { ctx.strokeStyle = MUTED; ctx.lineWidth = 1; const x = xs(s.died); ctx.beginPath(); ctx.moveTo(x - 2.5, yy - 2.5); ctx.lineTo(x + 2.5, yy + 2.5); ctx.moveTo(x - 2.5, yy + 2.5); ctx.lineTo(x + 2.5, yy - 2.5); ctx.stroke(); } }
   ctx.restore();
 }
-/* the 16 clades now, a bar each: living species split by their digits; ✗ where a digit has been lost to cell death */
 function paintClades() {
-  const { ctx } = frameCanvas($("D_clades"), 500, 390), x0 = 46, bw = 23, gap = 5.1, y0 = 30, bh = 306;
+  const { ctx } = frameCanvas($("C_clades"), 500, 390), x0 = 46, bw = 23, gap = 5.1, y0 = 30, bh = 306;
   for (let k = 0; k <= 4; k++) { const y = y0 + bh - k / 4 * bh; cardText(ctx, (25 * k) + "%", x0 - 7, y, { size: 12.5, col: MUTED, align: "right" }); }
-  for (let i = 0; i < CB.n; i++) { const x = x0 + i * (bw + gap), c = SD.cl ? SD.cl[i] : null;
+  for (let i = 0; i < CB.n; i++) { const x = x0 + i * (bw + gap), c = SC.cl ? SC.cl[i] : null;
     ctx.fillStyle = "#f3f1ea"; ctx.fillRect(x, y0, bw, bh); cardText(ctx, String(i + 1), x + bw / 2, y0 + bh + 14, { size: 12.5, col: MUTED, align: "center" });
     if (!c) continue;
     const ds = cbLiving(c).map(s => s.d).sort((a, b) => a - b), n = ds.length; let yb = y0 + bh, k = 0;
     while (k < n) { let j = k; while (j < n && ds[j] === ds[k]) j++; const h = (j - k) / n * bh; yb -= h; ctx.fillStyle = dShade(ds[k]); ctx.fillRect(x, yb, bw, h);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x + bw, yb); ctx.stroke();
-      if (h >= 16) cardText(ctx, String(ds[k]), x + bw / 2, yb + h / 2, { size: 12.5, bold: true, col: dInk(ds[k]), align: "center" }); k = j; }
-    if (c.everLost) cardText(ctx, "✗", x + bw / 2, y0 - 12, { size: 13.5, col: INK, align: "center" }); }
+      if (h >= 16) cardText(ctx, String(ds[k]), x + bw / 2, yb + h / 2, { size: 12.5, bold: true, col: ds[k] === 0 ? MUTED : dInk(ds[k]), align: "center" }); k = j; } }
   cardText(ctx, "clade", x0 + 8 * (bw + gap), 376, { size: 13, col: MUTED, align: "center" });
   ctx.restore();
 }
@@ -1045,120 +870,99 @@ function paintClades() {
 /* ====== what there is to find ======
    Each test reads the running model. A find latches: its circle fills and its bit is written 1. Nothing writes a miss.
    The windows were swept on the engine and are re-measured by scripts/check_lesson25_numbers.js. */
-const NEED = { A: 4, B: 5, C: 4, D: 3 }, FOUND = {};
-/* stage A's bud has stopped itself: every part in, the tip's Fgf8 shut off after it grew */
-const stopA = () => SA.P.bmp && SA.P.grem && SA.P.shh && SA.w.over && !SA.w.ran && !SA.w.ridge;
-const statB = () => limbStat(SB.w, SB.P);
+const FOUND = {};
+const START_W = limbGrow(Object.assign({}, START, ALL)), REF = limbStat(START_W, Object.assign({}, START, ALL));
+const doneA = () => SA.P.loop && SA.P.shh && SA.w.over && !SA.w.ran;
+const statA = () => limbStat(SA.w, SA.P);
 const FINDS = {
   A: [
-    { id: "stop", bit: BIT.A1, test: () => stopA() },
-    /* the limb with every gene at x 1 stops at 60 rows at hour 30: two rows either way is longer or shorter */
-    { id: "longer", bit: BIT.A2, test: () => stopA() && SA.w.L >= REF.L + 2 },
-    { id: "shorter", bit: BIT.A3, test: () => stopA() && SA.w.L <= REF.L - 2 },
-    /* within a row and a half of that length, two hours sooner */
-    { id: "sooner", bit: BIT.A4, test: () => stopA() && Math.abs(SA.w.L - REF.L) <= 1.5 && SA.w.tEnd <= REF.h - 2 }
+    { id: "stop", bit: BIT.A1, test: () => doneA() },
+    { id: "longer", bit: BIT.A2, test: () => doneA() && statA().L >= REF.L + 5 },
+    { id: "bones", bit: BIT.A3, test: () => doneA() && SA.P.hox && statA().maxSegs >= 9 },
+    { id: "long", bit: BIT.A4, test: () => { if (!doneA() || !SA.P.hox) return false; const s = statA(); return s.n > 0 && s.mean >= 1.5 * REF.mean; } },
+    { id: "six", bit: BIT.A5, test: () => doneA() && SA.P.hox && statA().n >= 6 },
+    { id: "none", bit: BIT.A6, test: () => SA.P.loop && SA.P.shh && SA.P.hox && SA.w.over && !SA.w.ran && statA().n === 0 }
   ],
-  B: [
-    { id: "six", bit: BIT.B1, test: () => SB.P.sox && SB.w.over && statB().kept >= 6 },
-    { id: "few", bit: BIT.B2, test: () => { if (!SB.P.sox || !SB.w.over) return false; const s = statB(); return s.kept >= 1 && s.kept <= 3 && s.lost === 0; } },
-    { id: "carved", bit: BIT.B3, test: () => { if (!SB.P.sox || !SB.P.carve || !SB.w.over) return false; const s = statB(); return s.laid >= 5 && s.kept <= 3; } },
-    { id: "web", bit: BIT.B4, test: () => SB.P.sox && SB.P.carve && SB.w.over && statB().web >= 0.25 },
-    { id: "bones", bit: BIT.B5, test: () => SB.P.sox && SB.P.joints && SB.w.over && statB().segs >= 6 }
-  ],
+  B: ANIMALS.map((a, i) => ({ id: a.id, bit: BIT["B" + (i + 1)], test: () => SB.target === i && SB.w.over && !SB.w.ran && matchOf(skeleton(SB.w, SB.P), a.B).ok })),
   C: [
-    { id: "skink", bit: BIT.C1, test: () => SC.w.over && CARDS[0].ok(limbStat(SC.w, SC.P)) },
-    { id: "horse", bit: BIT.C2, test: () => SC.w.over && CARDS[1].ok(limbStat(SC.w, SC.P)) },
-    { id: "camel", bit: BIT.C3, test: () => SC.w.over && CARDS[2].ok(limbStat(SC.w, SC.P)) },
-    { id: "bat", bit: BIT.C4, test: () => SC.w.over && CARDS[3].ok(limbStat(SC.w, SC.P)) },
-    { id: "ichthyosaur", bit: BIT.C5, test: () => SC.w.over && CARDS[4].ok(limbStat(SC.w, SC.P)) }
-  ],
-  D: [
-    /* in clade 1 (the tree): four species or more whose own digits changed; twelve living and none ever changed; a species
-       with a digit lost to cell death, from a founder with none */
-    { id: "lineages", bit: BIT.D1, test: () => !!SD.cl && SD.cl[0].changed >= 4 },
-    { id: "still", bit: BIT.D2, test: () => !!SD.cl && SD.cl[0].changed === 0 && cbLiving(SD.cl[0]).length >= 12 },
-    { id: "lost", bit: BIT.D3, test: () => !!SD.cl && !!SD.cl[0].lostArose }
+    { id: "lineages", bit: BIT.C1, test: () => !!SC.cl && SC.cl[0].changed >= 4 },
+    { id: "still", bit: BIT.C2, test: () => !!SC.cl && SC.cl[0].changed === 0 && cbLiving(SC.cl[0]).length >= 12 },
+    { id: "lost", bit: BIT.C3, test: () => !!SC.cl && !!SC.cl[0].noneArose }
   ]
 };
+function allFound() { for (const K in FINDS) for (const g of FINDS[K]) if (!FOUND[K + g.id]) return false; return true; }
 function found(K, f) {
   if (FOUND[K + f.id]) return; FOUND[K + f.id] = true;
   record(f.bit, true); tick(K, f.id, true);
-  let n = 0; for (const g of FINDS[K]) if (FOUND[K + g.id]) n++;
-  if (n < NEED[K]) return;
-  if (!Gates[K].done) finishStage(K);
-  else if (!NEXT_STAGE[K] && typeof Score !== "undefined" && Score.finish) Score.finish();     /* the last stage, after the code is out: the code is made again */
+  showCode();
+  if (allFound()) $("done-banner").classList.add("shown");
 }
 function checkFinds(K) { if (!Gates[K].open) return; for (const f of FINDS[K]) if (!FOUND[K + f.id] && f.test()) found(K, f); }
 
-/* ====== the four stages ======
+/* ====== the three stages ======
    Each holds its settings (P), its running model, and step(n): advance the model and look for finds. frame(dt) turns the
    time since the last frame into steps. The check script drives step() itself. */
-const LIMB_SEED = pageSeed("l25-limb", 1, 999999);
-/* the limb with every gene at x 1 (stage A's yardstick): its length and the hour it stops do not depend on the seed */
-const REF = (() => { const w = limbGrow(HUMAN, LIMB_SEED); return { L: w.L, h: w.tEnd }; })();
-cardsGrow();
-/* a limb stage: a change to a gene acts on the growing limb; once it has stopped, the change grows it again */
-function limbStage(K, P, flags, sliders, rate) {
+function limbStage(K, P, flags, rate) {
   return {
-    K, P, parts: 1, flags, sliders, w: null, hist: [], acc: 0, paused: false, fast: false, vis: true,
-    restart: function () { this.w = limbNew(LIMB_SEED); this.hist = [this.w.L]; this.acc = 0; },
+    K, P, parts: 1, flags, sliders: ["f", "gr", "zrs", "gli", "h11", "h13"], w: null, acc: 0, paused: false, fast: false, vis: true,
+    restart: function () { this.w = limbNew(); this.acc = 0; },
     over: function () { return this.w.over; },
-    changed: function (key) { if (key === "bm") { checkFinds(this.K); return; } if (this.w.over) this.restart(); },
-    step: function (n) { for (let i = 0; i < n && !this.w.over; i++) { limbStep(this.w, this.P); if (Math.abs(this.w.t - Math.round(this.w.t)) < 1e-6 && Math.round(this.w.t) === this.hist.length) this.hist.push(this.w.L); } checkFinds(this.K); },
+    step: function (n) { for (let i = 0; i < n && !this.w.over; i++) limbStep(this.w, this.P); checkFinds(this.K); },
     /* rate model hours a second (three times that fast), in steps of .1 hours */
-    frame: function (dt) { this.acc += dt * rate * 10 * (this.fast ? 3 : 1); const n = Math.min(60, Math.floor(this.acc)); this.acc = Math.min(3, this.acc - n); if (n) this.step(n); return n > 0; }
+    frame: function (dt) { this.acc += dt * rate * 10 * (this.fast ? 3 : 1); const n = Math.min(80, Math.floor(this.acc)); this.acc = Math.min(3, this.acc - n); if (n) this.step(n); return n > 0; }
   };
 }
-const SA = Object.assign(limbStage("A", Object.assign({}, HUMAN, { bmp: 0, grem: 0, shh: 0, sox: 0, joints: 0, carve: 0 }), ["", "bmp", "grem", "shh"], ["f", "sh", "gr"], 3), {
-  held: function () { for (const [k, on] of [["sh", this.P.shh], ["gr", this.P.grem]]) { $("A_" + k + "Row").classList.toggle("held", !on); $("A_" + k).disabled = !on; } },
+/* A: a change acts on the growing bud; once it has stopped, the change grows it again. 4 model hours a second */
+const SA = Object.assign(limbStage("A", Object.assign({}, START, { loop: 0, shh: 0, hox: 0 }), ["", "loop", "shh", "hox"], 4), {
+  changed: function () { if (this.w.over) this.restart(); },
+  held: function () { for (const [k, on] of [["gr", this.P.loop], ["zrs", this.P.shh], ["gli", this.P.hox], ["h11", this.P.hox], ["h13", this.P.hox]]) { $("A_" + k + "Row").classList.toggle("held", !on); $("A_" + k).disabled = !on; } },
   lines: function () { return A_lines(this.P); },
   paint: function () {
-    paintBud(); const all = this.P.bmp && this.P.grem && this.P.shh, w = this.w;
-    setText($("A_longer_now"), all && w.over ? "now: " + w.L.toFixed(1) + " rows; at ×1, " + REF.L.toFixed(1) : "");
-    setText($("A_sooner_now"), all && w.over ? "now: hour " + w.tEnd.toFixed(1) + "; at ×1, hour " + REF.h.toFixed(1) : "");
+    paintA(); const w = this.w, done = doneA(), st = done ? statA() : null;
+    setText($("A_longer_now"), done ? "now: " + st.L.toFixed(1) + " rows; at the start, " + REF.L.toFixed(1) : "");
+    setText($("A_long_now"), done && this.P.hox && st.n ? "now: " + st.mean.toFixed(1) + " rows a bone; at the start, " + REF.mean.toFixed(1) : "");
   }
 });
-const SB = Object.assign(limbStage("B", Object.assign({}, HUMAN, { sox: 0, joints: 0, carve: 0 }), ["", "sox", "joints", "carve"], ["f", "sh", "gr", "bm"], 3), {
-  held: function () { const off = !this.P.carve; $("B_bmRow").classList.toggle("held", off); $("B_bm").disabled = off; },
-  lines: function () { return B_lines(this.P); },
-  paint: function () { paintSkel("B_limb", this); }
+/* B: every change grows the limb again over the outline, 12 model hours a second */
+const SB = Object.assign(limbStage("B", Object.assign({}, START, ALL), null, 12), {
+  target: 3,
+  changed: function () { this.restart(); },
+  lines: function () { return B_lines(this.P, ANIMALS[this.target]); },
+  paint: function () { paintB(); paintCards(); }
 });
-const SC = Object.assign(limbStage("C", Object.assign({}, HUMAN), null, ["f", "sh", "gr", "bm"], 5), {
-  lines: function () { return C_lines(this.P); },
-  paint: function () { paintSkel("C_limb", this); }
-});
-/* stage D: 16 clades from the founder at the cell clicked; a new founder, or ↺, starts them again (a new history) */
-const SD = {
-  K: "D", P: { fav: 0 }, cell: [LV.sh.indexOf(1), LV.bm.indexOf(1)], cl: null, runs: 0, acc: 0, paused: false, fast: false, vis: true, sliders: [],
+/* C: 16 clades from the founder at the cell clicked; a new founder, or ↺, starts them again (a new history) */
+const SC = {
+  K: "C", P: { fav: 0 }, cell: [LV.zrs.indexOf(1), LV.gli.indexOf(1)], cl: null, runs: 0, acc: 0, paused: false, fast: false, vis: true, sliders: [],
   restart: function () { this.acc = 0; if (!this.cl) return; this.start(this.cell[0], this.cell[1]); },
   start: function (u, v) { this.cell = [u, v]; const m = getMap(), seed = pageSeed("l25-clade", 1, 999999) + 104729 * this.runs++;
     this.cl = Array.from({ length: CB.n }, (_, i) => cbWorld(m, u, v, this.P.fav, seed + 7919 * i)); this.acc = 0; },
   over: function () { return !this.cl || this.cl[0].t >= CB.steps; },
   changed: function () { if (!this.cl) return; if (this.over()) this.restart(); else for (const c of this.cl) c.fav = this.P.fav; },
-  step: function (n) { if (!this.cl) return; for (let i = 0; i < n && this.cl[0].t < CB.steps; i++) for (const c of this.cl) cbStep(c); checkFinds("D"); },
+  step: function (n) { if (!this.cl) return; for (let i = 0; i < n && this.cl[0].t < CB.steps; i++) for (const c of this.cl) cbStep(c); checkFinds("C"); },
   /* 40 steps a second (120 fast) */
   frame: function (dt) { this.acc += dt * 40 * (this.fast ? 3 : 1); const n = Math.min(40, Math.floor(this.acc)); this.acc = Math.min(3, this.acc - n); if (n) this.step(n); return n > 0; },
-  lines: function () { return D_lines(this); },
+  lines: function () { return C_lines(this); },
   paint: function () {
     paintMap(); paintCellLimb(); paintTree(); paintClades();
     const c = this.cl ? this.cl[0] : null;
-    setText($("D_lineages_now"), c ? "now: " + c.changed + (c.changed === 1 ? " lineage" : " lineages") : "");
-    setText($("D_still_now"), c && !c.changed ? "now: " + cbLiving(c).length + " species" : "");
+    setText($("C_lineages_now"), c ? "now: " + c.changed + (c.changed === 1 ? " lineage" : " lineages") : "");
+    setText($("C_still_now"), c && !c.changed ? "now: " + cbLiving(c).length + " species" : "");
   }
 };
-const STAGES = [SA, SB, SC, SD];
-function paintAll() { for (const S of STAGES) S.paint(); paintCards(); }
+const STAGES = [SA, SB, SC];
+function paintAll() { for (const S of STAGES) S.paint(); }
 
 /* ====== wiring ====== */
-/* the page shows what the settings are: slider positions and levels, held rows, the R panel, the picture */
+const sval = (k, i) => k === "h11" || k === "h13" ? HOX(i) : LV[k][i];
+const sidx = (k, v) => k === "h11" || k === "h13" ? HOXI(v) : LV[k].indexOf(v);
+const slab = (k, v) => k === "h11" || k === "h13" ? hLab(v) : vLab(v);
 function refresh(S) {
   const K = S.K, P = S.P;
-  for (const k of S.sliders) { const el = $(K + "_" + k), i = LV[k].indexOf(P[k]); if (+el.value !== i) el.value = i; setText($(K + "_" + k + "V"), vLab(P[k])); }
+  for (const k of S.sliders) { const el = $(K + "_" + k), i = sidx(k, P[k]); if (+el.value !== i) el.value = i; setText($(K + "_" + k + "V"), slab(k, P[k])); }
   if (S.held) S.held();
   codeInto("code" + K, S.lines());
   S.paint(); wake();
 }
-/* the parts added so far are on the page; the rest wait behind "Add the next part" */
 function showParts(S) {
   if (!S.flags) return; const K = S.K, n = S.flags.length;
   for (let i = 2; i <= n; i++) { const box = $(K + "_p" + i); box.closest(".part").hidden = i > S.parts; box.checked = !!S.P[S.flags[i - 1]]; }
@@ -1171,38 +975,40 @@ function wireStage(S) {
   $(K + "_fast").addEventListener("change", e => { S.fast = e.target.checked; });
   $(K + "_pause").addEventListener("change", e => { S.paused = e.target.checked; wake(); });
   for (const k of S.sliders) { const el = $(K + "_" + k);
-    el.addEventListener("input", () => { P[k] = LV[k][+el.value]; S.changed(k); refresh(S); highlightByDataLine("code" + K, k); });
+    el.addEventListener("input", () => { P[k] = sval(k, +el.value); S.changed(k); refresh(S); highlightByDataLine("code" + K, k); });
     el.addEventListener("change", () => bump(K)); }
   if (S.flags) {
-    /* a part added or switched starts the model again, so what the part does is seen from the start */
     $(K + "_add").addEventListener("click", () => { if (S.parts >= S.flags.length) return; S.parts++; P[S.flags[S.parts - 1]] = 1; showParts(S); S.restart(); bump(K); refresh(S); highlightByDataLine("code" + K, "pt"); });
     for (let i = 2; i <= S.flags.length; i++) $(K + "_p" + i).addEventListener("change", e => { P[S.flags[i - 1]] = e.target.checked ? 1 : 0; S.restart(); bump(K); refresh(S); });
   }
   $(K + "_dl").addEventListener("click", () => downloadText("lesson25_stage" + K + ".R", RTEXT["code" + K]));
 }
-/* stage D: a click on the map picks the founder's cell and starts the clades there; the menu acts on them as they run */
+/* stage B: a skeleton clicked is the outline; the limb grows again over it */
+function pickAnimal(i) { if (!Gates.B.open || SB.target === i) return; SB.target = i; SB.restart(); bump("B"); FIT_EPOCH++; refresh(SB); highlightByDataLine("codeB", "tg"); }
+document.querySelectorAll("#tasksB li").forEach((li, i) => {
+  li.addEventListener("click", e => { if (e.target.closest(".info")) return; pickAnimal(i); });
+  li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickAnimal(i); } });
+});
 function wireMap() {
-  $("D_map").addEventListener("click", e => {
-    if (!Gates.D.open) return; const p = framePt($("D_map"), e, 760), u = Math.floor((p.x - MP.x0) / MP.cw), r = Math.floor((p.y - MP.y0) / MP.ch), v = NV - 1 - r;
+  $("C_map").addEventListener("click", e => {
+    if (!Gates.C.open) return; const p = framePt($("C_map"), e, 760), u = Math.floor((p.x - MP.x0) / MP.cw), r = Math.floor((p.y - MP.y0) / MP.ch), v = NV - 1 - r;
     if (u < 0 || u >= NU || v < 0 || v >= NV) return;
-    SD.start(u, v); bump("D"); refresh(SD); highlightByDataLine("codeD", "u");
+    SC.start(u, v); bump("C"); refresh(SC); highlightByDataLine("codeC", "u");
   });
-  $("D_fav").addEventListener("change", e => { SD.P.fav = +e.target.value; SD.changed(); bump("D"); refresh(SD); highlightByDataLine("codeD", "fav"); });
+  $("C_fav").addEventListener("change", e => { SC.P.fav = +e.target.value; SC.changed(); bump("C"); refresh(SC); highlightByDataLine("codeC", "fav"); });
 }
-/* instructor bypass and study mode: every stage open. Study mode leaves the finds to be found; the bypass fills them */
+/* instructor bypass and study mode: every stage is open anyway. Study mode leaves the finds to be found; the bypass fills them */
 function reveal() {
   const study = typeof Score !== "undefined" && Score.isStudy && Score.isStudy();
-  for (const K in Gates) { Gates[K].open = true; $("stage" + K).classList.remove("stage-locked"); const t = $("toc" + K); if (t) t.classList.remove("locked"); }
-  if (!study) for (const K in FINDS) { for (const f of FINDS[K]) { FOUND[K + f.id] = true; record(f.bit, true); tick(K, f.id, true); } Gates[K].done = true; $("solved" + K).classList.add("shown"); }
-  FIT_EPOCH++; paintAll(); wake();
+  if (!study) { for (const K in FINDS) for (const f of FINDS[K]) { FOUND[K + f.id] = true; record(f.bit, true); tick(K, f.id, true); } $("done-banner").classList.add("shown"); showCode(); }
+  openAll();
 }
 document.addEventListener("score:bypass", reveal);
 window.__l25reveal = reveal;
 
 /* one clock for the page. Each open stage on the screen advances by the time since the last frame and is redrawn when it
-   has moved. The clock runs only while something is moving (a limb still growing, clades still running) and is woken by
-   anything that could start one again. ?still=1 keeps it stopped: the check scripts step the models themselves, and a
-   headless browser spends a tenth of a second on every animation frame. */
+   has moved. The clock runs only while something is moving and is woken by anything that could start one again. ?still=1
+   keeps it stopped: the check scripts step the models themselves. */
 const STILL = /[?&]still=1\b/.test(location.search);
 let LAST_T = 0, TICKING = false;
 function loop(ts) {
@@ -1213,15 +1019,14 @@ function loop(ts) {
 }
 function wake() { if (TICKING || STILL) return; TICKING = true; LAST_T = 0; requestAnimationFrame(loop); }
 
-for (const S of STAGES) { S.restart(); if (S.K !== "D") wireStage(S); showParts(S); }
-$("D_re").addEventListener("click", () => { SD.restart(); bump("D"); refresh(SD); });
-$("D_fast").addEventListener("change", e => { SD.fast = e.target.checked; });
-$("D_pause").addEventListener("change", e => { SD.paused = e.target.checked; wake(); });
-$("D_dl").addEventListener("click", () => downloadText("lesson25_stageD.R", RTEXT.codeD));
+for (const S of [SA, SB]) { S.restart(); wireStage(S); showParts(S); }
+$("C_re").addEventListener("click", () => { SC.restart(); bump("C"); refresh(SC); });
+$("C_fast").addEventListener("change", e => { SC.fast = e.target.checked; });
+$("C_pause").addEventListener("change", e => { SC.paused = e.target.checked; wake(); });
+$("C_dl").addEventListener("click", () => downloadText("lesson25_stageC.R", RTEXT.codeC));
 wireMap();
 for (const S of STAGES) refresh(S);
 { let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { FIT_EPOCH++; paintAll(); }, 120); }); }
-/* a stage off the screen is not stepped */
 if ("IntersectionObserver" in window) {
   const io = new window.IntersectionObserver(es => { for (const e of es) for (const S of STAGES) if ("stage" + S.K === e.target.id) S.vis = e.isIntersecting; wake(); }, { rootMargin: "150px" });
   for (const S of STAGES) io.observe($("stage" + S.K));
@@ -1229,15 +1034,11 @@ if ("IntersectionObserver" in window) {
 
 Score.init({
   moduleId: "lesson25",
-  version: 3,      /* 3: draft 3 (2026-11-10): the limb grown live, parts added one at a time, things to find; A four, B five, C five animals (any four), D three (17). 2: draft 2 (5). 1: draft 1 */
-  scaffold: 17,
+  version: 4,      /* 4: draft 4 (2026-11-28): six skeletons to match, regulatory controls, no gates; A six, B six, C three (15). 3: draft 3 (17). 2: draft 2 (5). 1: draft 1 */
+  scaffold: 15,
   mountNamePrompt: "#score-name",
   mountFinalCode:  "#score-final",
-  onReady: () => {
-    $("stageA").classList.remove("stage-locked"); Gates.A.open = true;
-    if (Score.isStudy && Score.isStudy()) window.__l25reveal();
-    FIT_EPOCH++; paintAll(); wake();
-  }
+  onReady: () => { if (Score.isStudy && Score.isStudy()) window.__l25reveal(); else openAll(); }
 });
 </script>
 </body>

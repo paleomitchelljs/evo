@@ -1,10 +1,146 @@
 # Lesson 25 — mesoevolution: species selection on development ("2Z"; slot 25 since 2026-11-07, was `mesoevolution_plan.md`)
 
-**File** · `app/lessons/lesson25.html` — draft 3 (2026-11-09, v3, 17 bits, LOCKS `x`): the limb (from 24), then the map and clades. Draft 2 (2026-11-07, v2, 5 bits, LOCKS `x`): rebuilt on lesson 24's draft-2 limb
+**File** · `app/lessons/lesson25.html` — draft 4 (2026-11-28, v4, 15 bits, LOCKS `x`): a limb part by part, six skeletons to match, the map and clades. Draft 3 (2026-11-09, v3, 17 bits): the limb (from 24), then the map and clades. Draft 2 (2026-11-07, v2, 5 bits, LOCKS `x`): rebuilt on lesson 24's draft-2 limb
 **Checks** · `node scripts/check_lesson25_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
-**Status** · DRAFT 3 BUILT 2026-11-11 (v3, 17 bits; checks pass; JM to play). Planned 2026-11-09 (JM's rework note, below). Before it: DRAFT 1 BUILT 2026-11-07 (JM: "let's please draft leson 23 and onward"; Open 1-3 taken on the recommendations: limbs, deep homology left for later, both readings through the map). Needs 23's species-level engine and the evo-devo lesson's
+**Status** · DRAFT 4 BUILT 2026-11-28 (v4, 15 bits; checks pass; JM to play). Before it: DRAFT 3 BUILT 2026-11-11 (v3, 17 bits; checks pass; JM to play). Planned 2026-11-09 (JM's rework note, below). Before it: DRAFT 1 BUILT 2026-11-07 (JM: "let's please draft leson 23 and onward"; Open 1-3 taken on the recommendations: limbs, deep homology left for later, both readings through the map). Needs 23's species-level engine and the evo-devo lesson's
 limb network (lesson24_overhaul.md)
-**Last touched** · 2026-11-11 (draft 3 built)
+**Last touched** · 2026-11-28 (draft 4 built: six skeletons, regulatory controls, the map rebuilt, no gates)
+
+## DRAFT 5 — JM on draft 4's open items, 2026-11-28 (verbatim)
+
+> 1. That's fine. 2. They should show real animals & it should be tuned to be as close as possible to producing the real
+> anatomy. If some skeleton cannot be reproduced closely it should be cut and replaced. 3. I'll check it out. 4. Close is
+> fine for plesiosaur phalange count, not so for birds--there's high variance in the number of phalanges across
+> plesiosaurs so generating "a lot" is fine, whereas the number is strictly canalized in birds so failing to match that is
+> indicative of a structural problem
+
+Read as: the outlines become real skeletons (real bone counts per digit, real proportions of upper arm, forearm and
+each digit bone), and the engine is retuned, or changed, until each can be grown closely. A count a group holds fixed
+(bird 1-2-1, human 2-3-3-3-3, the skink's) must come out exactly; a count that varies across the group (plesiosaur,
+ichthyosaur hyperphalangy) need only be near. An animal the engine cannot grow closely is cut and replaced.
+
+### Draft 5 work in progress (2026-11-28; scratchpad l25v5/: eng.js targets, eng2.js engine, search2.js, outer*.js)
+
+Real targets (bones per ray, palm bone included): skink *H. quadrilineata* 1-4-5-1 (rays II-V; II and V metacarpal
+only; Shapiro et al. 2003 Fig. 1, read off the figure); human 3-4-4-4-4; bird 2-3-2 (1-2-1 phalanges, Baumel & Witmer;
+some sources give the chicken 2-2-1: unresolved); bat counts vary across bats (Bahlman et al. 2016), trial 3-3-4-3-3;
+plesiosaur and ichthyosaur "a lot" (lengths approximate, not from a measured specimen). Lengths for human, bat, bird,
+skink are typical values, not from one source: to verify.
+
+Engine changes tried (draft 4 cannot fit real proportions once the match floors are lowered):
+- the tip slows as Bmp4 rises: speed x ((1 - B) / (1 - B0))^2; stop at Bmp4 .6
+- a digit's joints start only once Bmp4 at its tip reaches .2 (the phalanx-forming region needs Bmp signalling): long
+  palm bones (bat metacarpals came out 20 rows against the real 20)
+- Grem1 across the hand: exp(-cD q / lamG), q = (|y - yc| / w)^4, w = w0 sqrt(ZRS), narrower at the front (x .85)
+Best so far ({thJ .2, th .6, lamG 8, cD 10, yc .5, qe 4, aw .85, w0 .4, sp 2}): human 3-4-4-4-4 100%, bird 2-3-2 80%,
+skink 1-4-4-2 64% (wants 1-4-5-1). Bat about 50% (finger bones too even; its thumb's short palm bone does come out).
+Tolerances used: length within 25% (floor .75 row), start within 10% of the limb (floor 1.5 rows), limb 55-115 rows.
+Skink, settled 2026-11-28 (JM: "Settle the skink please"): the exact 1-4-5-1 is out of this engine's reach at real
+lengths. Tried: 144 Grem1-profile settings (exact counts only with ray II lost and 21% lining up); joints timed off the
+whole hand's Bmp4 (1-4-4-1, 57%; costs the bird its short alular palm bone); posterior digits jointing more often, a
+Shh-duration identity rule (IV gets its fifth bone, 1-4-5-3, but V stops being a stub and the bird goes 2-3-3). The
+difference between III (3 phalanges) and IV (4) at nearly equal length is digit identity, which the engine does not
+model. Best near fit: 1-4-4-2 at 86% with {thJ .2, th .6, lamG 8, cD 15, yc .52, w0 .5, pw .5, qe 4, aw 1, sp 2}; the
+same constants give human 3-4-4-4-4 (86%) and bird 2-3-2 (70%). Recommended: keep the skink as a near-count animal
+(Hemiergis varies in digit number within a species, H. peronii 3/3 and 4/4; Shapiro et al. 2003), or cut it. JM to rule.
+Next: settle the skink (or cut it), check bat/plesiosaur/ichthyosaur at the chosen constants, decide cut-or-keep for the
+bat, then port into the page (x11 from the trajectory, not L0 + v h11; GROW_R; stage A closed forms; finds re-swept).
+
+## DRAFT 4 — JM, 2026-11-28 (verbatim)
+
+> Yes--but also let's do an aggressive overhaul. I'm envisioning a set of skeleton layouts of limbs with different digit
+> numbers and phalangeal counts (two toed skinks, ichythyosaues, plesiosaurs, humans, bats, birds) and different lengths
+> where students adjust regulatory elements to watch a short animation of a limb developing ontop of the outline & then the
+> match is assessed as the final form relative to the skeletal outline
+
+JM on stage D (question asked 2026-11-28): "Rebuild D on new engine". From lesson 24's 4.1 (same day): no stage gates, the
+code made again at every find; switching a gene on or off at a site counts as modulating its expression.
+
+### Plan (v4, 15 bits: A 6, B 6, C 3)
+
+    A  a limb, part by part    parts: Fgf8 at the tip (grows without end) · Bmp4 and Grem1 (stops, short) · Shh from the ZRS
+                               (Grem1 out to where Shh reaches: stops itself, longer) · Hoxa11, Hoxa13 and Sox9 (three
+                               regions, bones, digits, a joint every 2 hours at each digit's tip)
+                               finds: stops itself · longer · more bones in a digit · fewer, longer bones · six digits ·
+                               the ZRS off: no Hoxa13 region
+    B  six skeletons           an outline drawn under the limb; the limb grows over it in a few seconds; at the end each
+                               bone is scored against the outline's; four bones in five lining up is a match
+                               animals: two-toed skink, ichthyosaur, plesiosaur, human, bat, bird (one find each)
+    C  the map and clades      ZRS x Gli3 -> digits, grown by the engine; clades walking it (draft 3's D on the new map)
+
+- Six controls, each a regulatory step of a named gene: Fgf8 in the ridge (a level), Shh's limb enhancer ZRS (activity, 0
+  is off), Grem1 (a level), Gli3 (a level), the hours Hoxa11 and Hoxa13 switch on at the tip.
+- Engine (rows from the body, .1-hour steps): the tip grows 1.8 x Fgf8 rows an hour; Shh reaches 40 + 14 ln(ZRS) rows;
+  Grem1 is made out to there and thins by e every 20 rows past it; Bmp4 at a tip = 1 / (1 + e Grem1 there); over .5 the
+  tip stops. So a limb stops at reach + 20 (1 + ln Grem1) rows: 60 at x1, independent of Fgf8 (Fgf8 sets the hours).
+  Cells laid before Hoxa11 switches on are the Meis region (one bone), between Hoxa11 and Hoxa13 the Hoxa11 region (two
+  bones; one with no Shh), after Hoxa13 the Hoxa13 region: round(5 sqrt(ZRS / Gli3)) digits, each with its own tip, a
+  joint every 2 hours. A digit's Grem1 is lower away from the back of the hand (x exp(-4 q / 20), q = ((y - .6) / .5)^2),
+  so its tip stops 4 q rows short. Phalanx count is time at the tip, phalanx length is growth speed x 2 hours.
+- The targets are skeletons this engine grows at one setting each (as lesson 24's cards and draft 3's), chosen so digit
+  number, bones per digit and the three regions' proportions are as near the animal as the model gets.
+- The match: target and grown bones paired by region, digit (by place across the hand) and order along it; a pair lines
+  up when its length is within a quarter of the target's (or 1.5 rows) and it starts within an eighth of the target limb's
+  length (or 3 rows) of the target bone. Score = pairs / the larger bone count.
+
+### Draft 4 as built (2026-11-28; prototype and probes in scratchpad l25v4/)
+
+    A  the bud from above (Fgf8 a blue rim on each tip, Shh an orange patch at the back edge and a dashed "Shh reaches"
+       line, Grem1 hatching, Bmp4 red dots, bones black), the ruler, the Meis / Hoxa11 / Hoxa13 regions under it, a gauge
+       "Bmp4 at the tip". Parts panel; six controls, held until their parts. 4 model hours a second
+    B  the outline (grey, dashed edges) and the limb grown over it at 12 model hours a second; at the stop the bones are
+       green (lines up) or red with white stripes (does not), an outline bone nothing lines up with gets a red dashed edge;
+       "✓ 19 of 23 bones line up (83%): a match". A readout beside it: digits, bones in each digit, the three regions and
+       the whole limb, this limb against the outline. Six skeletons in the list, each drawn small; a click picks the
+       outline. Every change grows the limb again
+    C  draft 3's D on the new map: ZRS (13 levels) x Gli3 (8) -> digits, each cell a limb grown by the engine; clades,
+       tree and bars as before; the "lost to cell death" find became "a species with no digits, from a founder with some"
+    no gates; the code at every find; the closing banner at all 15
+
+- A match: the same number of digits as the outline and four bones in five lining up (added after the ichthyosaur
+  outline was "matched" by a six-digit limb at 86%).
+- Finds A: stops itself; >= 5 rows longer than the start (Grem1 1.4: 66.6; ZRS 1.5); 9 bones in a digit (Hoxa13 at 14:
+  8-8-9-9-8; Fgf8 .7); Hoxa13-region bones 1.5 x the start's 3.48 rows (Fgf8 2 with Hoxa13 at 10: 6.71; Fgf8 1.7 alone
+  leaves almost no hand); six digits (Gli3 .7; ZRS 1.5); no digits (ZRS .15 or less: stops at 33.5 rows; Hoxa13 at 32).
+  Not by: Grem1 .7, ZRS 1.25 (longer); Hoxa13 22, Fgf8 1.4 (bones); Fgf8 1.7 or .7 (long); Gli3 1.4, ZRS .8 (six); ZRS .3
+  (none).
+- Room round each skeleton (the check): a Hox hour half an hour off still matches in 23 of 24; one notch of a level
+  mostly does not (0-2 of 7-8 each). The levels are the narrow controls; the readout says which way to go.
+- C, 20 seeds each: lineages from ZRS .6 20/20 (median step 109); still from ZRS 0 20/20; none from ZRS .2 20/20; still
+  from the start 1/20.
+- Not looked at: hover tips opened; the page at phone width. Seen in headless screenshots: A part by part and stopped
+  (1000 and 1400 wide), B unmatched (human outline, start settings) and matched (bat, ichthyosaur), C after 250 steps.
+
+### Open for JM (draft 4)
+
+1. Eight gene names now (Fgf8, Bmp4, Grem1, Shh, Gli3, Hoxa11, Hoxa13, Sox9) and one enhancer (ZRS), against draft 3's
+   five. Hoxa11 / Hoxa13 are what make the regions' lengths a control; Gli3 the digit count apart from Shh.
+2. The skeletons are this model's, not traced animals: bird 2-2-2 phalanges (real 1-2-1), bat four equal bones a digit,
+   plesiosaur and ichthyosaur digits nearly equal. Each is the nearest the model gets; the hover text says the real count.
+3. The match tolerance (a quarter of a bone's length; an eighth of the limb for where it starts; 80%; same digits). The
+   level controls are narrow at it (one notch usually breaks a match); widen if students stall.
+4. The animal list is in stage B's right column under the controls; on a narrow screen it falls below the picture.
+
+### Measured (scratchpad l25v4/, engine.js, matchm.js)
+
+    start    Fgf8, ZRS, Grem1, Gli3 x1, Hoxa11 hour 10, Hoxa13 hour 18: 60 rows, 5 digits, 6-6-7-7-6 bones; matches no
+             animal (best .11)
+    skink    ZRS .2, Fgf8 .6, Hoxa11 12, Hoxa13 22        2 digits, 4-4 bones, 37 rows
+    ichthy.  ZRS .5, Gli3 .25, Fgf8 .85, Hoxa11 4, Hoxa13 6   7 digits, 11-12 bones each, hand 4.3 x the Meis bone
+    plesio.  Hoxa11 10, Hoxa13 13                         5 digits, 8-9-9-9-9 bones, Hoxa11 bones .26 of the Meis bone
+    human    Hoxa11 12.5, Hoxa13 23                       5 digits, 3-4-4-4-4 bones (phalanges 2-3-3-3-3), .76 : .58
+    bat      Fgf8 2.5, Grem1 2, Hoxa11 3, Hoxa13 7.5      5 digits, 4 bones each, forearm 1.27, hand 2.25 x the Meis bone
+    bird     Fgf8 1.4, Gli3 2.8, Hoxa11 7, Hoxa13 15.5    3 digits, 3-3-3 bones, 1.06 : .84
+    cross    no animal's setting matches another above .45 (human and bird); itself 1.00
+    nearby   Hox hours half an hour off: .79-1.00; one notch of ZRS, Gli3 or Grem1: .48-.86; one notch of Fgf8: .02-.76
+
+- Real formulas, for the doc and the hover text (checked by search 2026-11-28 unless marked): human 2-3-3-3-3; bird wing
+  1-2-1 or 2-2-1 (the model's: 2-2-2); bat digits a metacarpal and 1-3 phalanges (model: 3 each); plesiosaurs and
+  ichthyosaurs hyperphalangic, ichthyosaurs with digits added at the back (Stenopterygius lacks digit I); two-toed
+  Hemiergis: Shh made for a shorter time (Shapiro et al. 2003). Plesiosaur and ichthyosaur per-digit counts: not checked.
+- Stylised: one dome of Grem1 across the hand sets every digit's length; Gli3 as the spacing of digits (Sheth et al. 2012,
+  from memory); the bird's three digits by Gli3, which is not how birds lose digits; bat digits lengthened by Fgf8, where
+  Sears et al. 2006 point to Bmp2.
 
 ## DRAFT 3 — JM, 2026-11-09 (verbatim; the whole note and what it changes for both lessons: lesson24_overhaul.md)
 
@@ -71,7 +207,7 @@ limb network (lesson24_overhaul.md)
 
 ### Open for JM (draft 3)
 
-Carried from lesson 24's JM answers (2026-11-28; verbatim in lesson24_overhaul.md, DRAFT 4.1), not yet built here:
+Carried from lesson 24's JM answers (2026-11-28; verbatim in lesson24_overhaul.md, DRAFT 4.1). Both built in draft 4 (no gates; the ZRS as Shh's control):
 
 - 25 has the same stage gates (`NEED = { A: 4, B: 5, C: 4, D: 3 }`, "To finish"). JM on 24: "the whole page is just
   unlocked and the code updates after each completed activity". The same change here is lesson 24's 4.1, copied.
