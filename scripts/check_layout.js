@@ -78,8 +78,10 @@ const LATE_IDS = {
   "lesson10.html": ["A_rend", "A_rendOut", "A_rerr", "A_rerrOut", "A_rgo", "A_rnext"],   /* A's round rows, built when the rounds start */
 };
 
-const pages = (process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(DIR).filter(f => /^lesson\d+b?\.html$/.test(f)))
-  .sort((a, b) => parseFloat(a.replace(/\D+/g, "") + (a.includes("b.") ? ".5" : "")) - parseFloat(b.replace(/\D+/g, "") + (b.includes("b.") ? ".5" : "")));
+/* lesson6b and the final review's lesson27a-d: a letter after the number sorts after it, in letter order */
+const order = f => { const m = /^lesson(\d+)([a-z]?)\.html$/.exec(f); return +m[1] + (m[2] ? (m[2].charCodeAt(0) - 96) / 10 : 0); };
+const pages = (process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(DIR).filter(f => /^lesson\d+[a-z]?\.html$/.test(f)))
+  .sort((a, b) => order(a) - order(b));
 
 const INNER = (page) => `(() => {
   const out = [], d = document, keep = ${JSON.stringify(KEEP_LINES[page] || {})}, late = ${JSON.stringify(LATE_IDS[page] || [])};

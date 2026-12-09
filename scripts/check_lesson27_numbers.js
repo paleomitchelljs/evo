@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+/*
+ * check_lesson27_numbers.js -- the checks for the final review, app/lessons/lesson27a-d.html (draft 1, 2026-12-09).
+ *
+ * Each page is its own code (one topic a tab); every stage is open with the name; a stage's targets open its
+ * questions. Per page, what has to hold:
+ *
+ *   bars    each target is hit by the setting it is built for (2 of 3 tries; a deterministic tree, 1 of 1) and missed by the naive
+ *           ones (0 of 2): the numbers in each page's header comment, re-measured here off the shipped page;
+ *   flow    a scored miss records 0 and leaves the stage's questions shut; hitting a stage's targets opens them;
+ *           a wrong answer records 0 and keeps the key shut, a right one opens it; every declared bit is written
+ *           once everything is done, the banner shows and the code is asked for; progress is saved under the
+ *           passcode (a reload finds it);
+ *   fit     every canvas fits its panel at 1500 and 1000 wide.
+ *
+ * Same harness as check_lesson18_numbers.js: one headless Chrome, an iframe per page, a name typed in, the
+ * checks evaluated inside the page, the result read back through --dump-dom.
+ *
+ * Usage:  node scripts/check_lesson27_numbers.js [a b c d]      (~2 minutes for all four)
+ * Exit 0 iff every check passes. Needs Google Chrome and python3.
+ */
+const { spawn, spawnSync } = require("child_process");
+const fs = require("fs"), path = require("path");
+const ROOT = path.resolve(__dirname, "..");
+const PORT = +process.env.PORT || 8827;
+const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+/* shared by every page: drive a target card the way a student would, in practice mode (nothing recorded) */
+const PRELUDE = `
+const L_=[], say=s=>L_.push(s);
+let bad=0, ran=0;
+const check=(name, ok, detail)=>{ ran++; if(!ok) bad++; say((ok?"ok   ":"FAIL ")+name+(detail?"  -- "+detail:"")); };
+const R = Review, PT = Review.parts, $ = id => document.getElementById(id);
+const setC = (S, o) => { for (const k in o) { if (k[0] === "_") continue; const c = S.cfg.ctl.find(c => c.key === k), i = c.vals.indexOf(o[k]); if (i < 0) throw new Error(S.P + ": no " + k + " = " + o[k] + " on the slider"); $(S.P + "_" + k).value = i; } R.syncVals(S); };
+const play = (S, r, o, n, pre) => { S.round = r; S.waiting = false; S.done = false; $(S.P + "_practice").checked = true; R.openRound(S); setC(S, o); if (o._pre) o._pre(S); if (pre) pre(S);
+  const out = []; for (let k = 0; k < (n || 2); k++) { R.goPart(S); R.finishNow(S); out.push(S.last.sum); } return out; };
+const hitN = (S, r, o, n, pre) => play(S, r, o, n, pre).filter(x => R.judge(S.cfg.rounds[r], x).ok).length;
+const show = o => o._name || JSON.stringify(o).replace(/"/g, "");
+const tgt = (S, r, good, badOnes, n, need, pre) => {
+  /* a setting the target is built for clears it in 97-99% of tries (each page's header comment); with ~100 such demands a
+     suite, 2 of 3 is the bar that does not fail one suite in two by chance. A naive setting must miss 2 of 2. */
+  n = n || 3; need = need == null ? (n >= 3 ? n - 1 : n) : need;
+  const g = good.map(o => [o, hitN(S, r, o, n, pre)]), b = badOnes.map(o => [o, hitN(S, r, o, 2, pre)]);
+  check(S.P + " target " + (r + 1) + ": hit by " + good.map(show).join(", ") + " (" + need + "+ of " + n + "); missed by " + badOnes.map(show).join(", "),
+        g.every(x => x[1] >= need) && b.every(x => x[1] === 0), g.map(x => show(x[0]) + " " + x[1] + "/" + n).concat(b.map(x => show(x[0]) + " " + x[1] + "/2")).join("; "));
+};
+/* the flow, on a page whose bars are already checked: a scored miss, then every target hit by the settings given, every question */
+const flow = (missPart, missSet, hits, mod) => {
+  const st = Review.state, S0 = PT[missPart];
+  for (const id in PT) { const S = PT[id]; S.done = false; S.results = []; S.round = 0; S.waiting = false; S.last = null; $(S.P + "_practice").checked = false; R.openRound(S); R.syncPart(S); }
+  const bit0 = st.cfg.bits[S0.cfg.bits[0]];
+  S0.round = 0; R.openRound(S0); setC(S0, missSet); if (missSet._pre) missSet._pre(S0); R.goPart(S0); R.finishNow(S0);
+  const K0 = S0.cfg.stage, qid0 = st.stages[K0].qs[0], Q0 = st.qs[qid0];
+  check("flow: a scored miss on " + missPart + " records 0 and leaves stage " + K0 + "'s questions shut", Score.isAnswered("scaffold", bit0) && !Score.getBit("scaffold", bit0) && !Q0.open && !$(K0 + "_qshut").hidden);
+  for (const [id, sets, pre] of hits) { const S = PT[id];
+    sets.forEach((o, r) => { if (S.results[r]) return; for (let k = 0; k < 6 && !S.results[r]; k++) { S.waiting = false; S.round = r; R.openRound(S); setC(S, o); if (o._pre) o._pre(S); if (pre) pre(S, r); R.goPart(S); R.finishNow(S); } }); }
+  const undone = Object.keys(PT).filter(id => !PT[id].done);
+  check("flow: every target hit by its intended setting within six scored tries", undone.length === 0, undone.join(", "));
+  check("flow: stage " + K0 + "'s questions open once its targets are hit", Q0.open && $(K0 + "_qshut").hidden);
+  /* one wrong answer on the first question that has a wrong choice, then every question right */
+  const wrong = Object.values(st.qs).find(q => !q.multi);
+  const wi = [0, 1, 2, 3].find(i => i !== wrong.answer && wrong.el.querySelector('button.choice[data-i="' + i + '"]'));
+  wrong.el.querySelector('button.choice[data-i="' + wi + '"]').click();
+  const wb = st.cfg.bits[wrong.bit || wrong.id];
+  check("flow: a wrong answer (" + wrong.id + ") records 0 and keeps its key shut", Score.isAnswered("scaffold", wb) && !Score.getBit("scaffold", wb) && wrong.el.querySelector(".qkey").hidden);
+  for (const q of Object.values(st.qs)) {
+    if (q.multi) { q.answer.forEach(i => q.el.querySelector('button.choice[data-i="' + i + '"]').click()); q.el.querySelector("button.qcheck").click(); }
+    else q.el.querySelector('button.choice[data-i="' + q.answer + '"]').click(); }
+  const shut = Object.values(st.qs).filter(q => !q.right || q.el.querySelector(".qkey").hidden).map(q => q.id);
+  check("flow: a right answer opens its key, every question", shut.length === 0, shut.join(", "));
+  const n = Object.keys(st.cfg.bits).length, unw = [...Array(n).keys()].filter(i => !Score.isAnswered("scaffold", i));
+  check("flow: all " + n + " bits written; the banner shows", unw.length === 0 && $("done-banner").classList.contains("shown"), unw.length ? "unwritten " + unw.join(",") : "");
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(st.key) || "null"); } catch (e) {}
+  check("flow: progress saved under the passcode", !!saved && saved.done && Object.keys(saved.qs).length === Object.keys(st.qs).length);
+};
+const fits = () => { const over = [];
+  for (const cv of document.querySelectorAll("canvas")) { const host = cv.parentElement; if (+cv.dataset.drawW > host.clientWidth + 1) over.push(cv.id + " " + cv.dataset.drawW + ">" + host.clientWidth); }
+  check("every canvas fits its panel (" + window.innerWidth + " wide)", over.length === 0, over.join(", ")); };
+`;
+const TAIL = `
+fits();
+say(bad ? ("FAILED " + bad) : "ALL BARS PASS");
+say("RAN " + ran);
+L_.join(" ;; ");
+`;
+
+const PAGES = {};
+
+/* ================= 27a: the forces ================= */
+PAGES.a = `
+/* A: best food on top 16+/20 with food .6 and spread; at food 0 the top chain is anyone's; F_ST halves only at m .3 */
+tgt(PT.A, 0, [{ food: 0.6, m: 0.1 }, { food: 0.6, m: 0.3 }], [{ food: 0, m: 0.1 }, { food: 0.6, m: 0 }, { food: 0, m: 0.3 }], 3, 2);
+tgt(PT.A, 1, [{ food: 0, m: 0.1 }], [{ food: 0, m: 0 }, { food: 0, m: 0.03 }]);
+tgt(PT.A, 2, [{ food: 0, m: 0.3 }, { food: 0.6, m: 0.3 }], [{ food: 0, m: 0.1 }, { food: 0, m: 0.03 }]);
+/* B: the expectation needs the survival arrow, the finding the eggs arrow alone */
+tgt(PT.B, 0, [{ surv: 0.01, fec: 0 }, { surv: 0.015, fec: 0.006 }], [{ surv: 0, fec: 0 }, { surv: 0, fec: 0.015 }]);
+tgt(PT.B, 1, [{ surv: 0, fec: 0.01 }, { surv: 0, fec: 0.015 }], [{ surv: 0.01, fec: 0 }, { surv: 0, fec: 0 }, { surv: 0.006, fec: 0.01 }]);
+{ const q = play(PT.B, 1, { surv: 0, fec: 0 }, 1)[0];
+  check("B: with neither arrow, protein changes take over less often than silent ones (dN/dS " + q.dnds.toFixed(2) + ", below 1)", q.dnds < 1); }
+/* C: greener needs both a mother's algae and eagles; standing still at the keenest eagles needs no inheritance */
+tgt(PT.C, 0, [{ v: 0.9, eagle: 8 }, { v: 0.9, eagle: 4 }], [{ v: 0, eagle: 8 }, { v: 0.5, eagle: 8 }, { v: 0.9, eagle: 0 }]);
+tgt(PT.C, 1, [{ v: 0, eagle: 8 }], [{ v: 0.5, eagle: 8 }, { v: 0.9, eagle: 8 }]);
+/* D: the two Price terms add up to the change exactly, every run */
+{ const q = play(PT.D, 0, { s: 0.1, N: 200, u: 0.01, m: 0.02 }, 1)[0];
+  check("D: cov(w, z) + E(wΔz) equals the change (" + (q.cov + q.tr).toFixed(4) + " against " + q.dp.toFixed(4) + ")", Math.abs(q.cov + q.tr - q.dp) < 1e-9); }
+tgt(PT.D, 0, [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0.2, N: 5000, u: 0, m: 0 }], [{ s: 0, N: 1000, u: 0.01, m: 0 }, { s: 0.1, N: 1000, u: 0.01, m: 0 }]);
+tgt(PT.D, 1, [{ s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 5000, u: 0, m: 0.02 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.003, m: 0 }]);
+tgt(PT.D, 2, [{ s: 0, N: 10, u: 0, m: 0 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 1000, u: 0, m: 0 }], 3, 2);
+flow("C", { v: 0, eagle: 0 }, [["A", [{ food: 0.6, m: 0.3 }, { food: 0, m: 0.1 }, { food: 0, m: 0.3 }]], ["B", [{ surv: 0.01, fec: 0 }, { surv: 0, fec: 0.01 }]],
+  ["C", [{ v: 0.9, eagle: 8 }, { v: 0, eagle: 8 }]], ["D", [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 10, u: 0, m: 0 }]]]);
+`;
+
+/* ================= 27b: trees and ancestry ================= */
+PAGES.b = `
+const P_ = (...picks) => ({ _name: "[" + picks.join(" ") + "]", _pre: () => { PICKED.clear(); picks.forEach(p => PICKED.add(p)); } });
+const ALL = ["velvet", "cobweb", "tarant", "iurid", "bark", "mites", "ticks", "hcrab"];
+/* A: node 1 needs species from both sides of it; node 4 its own descendants */
+tgt(PT.A, 0, [P_(...ALL), P_("tarant", "bark", "mites", "hcrab")], [P_("hcrab"), P_("velvet", "cobweb", "tarant"), P_()]);
+tgt(PT.A, 1, [P_("velvet", "cobweb", "tarant")], [P_(...ALL), P_("hcrab"), P_("iurid", "bark")]);
+/* B: X one duplication on the stem; Y one on each tip; Z the arachnid branch and the horseshoe crab's */
+const D_ = (T, ...d) => ({ _name: "{" + (d.join(" ") || "none") + "}", _pre: () => { T.events.clear(); d.forEach(x => T.events.set(x, 1)); } });
+tgt(PT.B, 0, [D_(treeB, "stem")], [D_(treeB), D_(treeB, "spider", "scorpion", "hcrab"), D_(treeB, "arach", "hcrab")], 1);
+tgt(PT.B, 1, [D_(treeB, "spider", "scorpion", "hcrab")], [D_(treeB, "stem"), D_(treeB, "arach", "hcrab")], 1);
+tgt(PT.B, 2, [D_(treeB, "arach", "hcrab")], [D_(treeB, "stem"), D_(treeB, "arach"), D_(treeB, "spider", "scorpion", "hcrab")], 1);
+/* C: from a bright root one loss on the mammal stem; from a dull root gains on the frog and the reptiles; five losses at the tips are right but not fewest */
+check("C: the fewest changes counted off the tree: 1 from a bright root, 2 from a dull one", fewest(true) === 1 && fewest(false) === 2, fewest(true) + ", " + fewest(false));
+tgt(PT.C, 0, [D_(treeC, "mammal")], [D_(treeC), D_(treeC, "platypus", "kangaroo", "mouse", "deer", "human"), D_(treeC, "amniote")], 1);
+tgt(PT.C, 1, [D_(treeC, "reptile", "frog")], [D_(treeC, "amniote", "mammal", "frog"), D_(treeC, "mammal"), D_(treeC)], 1);
+flow("C", D_(treeC), [["A", [P_(...ALL), P_("velvet", "cobweb", "tarant")]], ["B", [D_(treeB, "stem"), D_(treeB, "spider", "scorpion", "hcrab"), D_(treeB, "arach", "hcrab")]],
+  ["C", [D_(treeC, "mammal"), D_(treeC, "reptile", "frog")]]]);
+`;
+
+/* ================= 27c: development and plasticity ================= */
+PAGES.c = `
+const FIT = { coastB: 60, coastR: -13, inlandB: 55, inlandR: -2 };
+/* A: the two rules the exam implies; one rule for both misses; the crossing at salt .65 */
+tgt(PT.A, 0, [{ ...FIT, x4: 0.25 }], [{ coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.25 }, { coastB: 55, coastR: 0, inlandB: 55, inlandR: 0, x4: 0.25 }, { coastB: 60, coastR: -2, inlandB: 55, inlandR: -2, x4: 0.25 }], 3, 2);
+tgt(PT.A, 1, [{ ...FIT, x4: 0.65 }], [{ ...FIT, x4: 0.25 }, { ...FIT, x4: 1 }, { coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.65 }]);
+{ const q = play(PT.A, 1, { ...FIT, x4: 0.65 }, 1)[0];
+  check("A: the fourth tank's gap is the rules' arithmetic: " + q.gap.toFixed(3) + " = (60 - 13 x .65^2) - (55 - 2 x .65^2) = " + ((60 - 13 * 0.4225) - (55 - 2 * 0.4225)).toFixed(3), Math.abs(q.gap - ((60 - 13 * 0.4225) - (55 - 2 * 0.4225))) < 1e-9); }
+/* B: axolotls need every year wet and a slow break rate; the timing slope falls only with weather that differs */
+tgt(PT.B, 0, [{ wet: 1, u: 0.001 }, { wet: 1, u: 0.0001 }], [{ wet: 0.9, u: 0.001 }, { wet: 1, u: 0.01 }, { wet: 0.5, u: 0.0001 }], 3, 2);
+tgt(PT.B2, 0, [{ wsd: 20 }, { wsd: 30 }], [{ wsd: 0 }, { wsd: 5 }]);
+/* C: one change on the zebrafish branch from an ancestor that drives expression; two (gar, mouse) from one that drives none */
+check("C: the fewest changes counted off the tree: 1 from 'drives', 2 from 'none'", fewestI(true) === 1 && fewestI(false) === 2, fewestI(true) + ", " + fewestI(false));
+const DI = (root, ...d) => ({ root, _name: root + " {" + (d.join(" ") || "none") + "}", _pre: () => { treeI.events.clear(); d.forEach(x => treeI.events.set(x, 1)); } });
+tgt(PT.C, 0, [DI("drives limb expression", "zebrafish")], [DI("drives none", "mouse", "gar"), DI("drives limb expression"), DI("drives none", "zebrafish")], 1);
+tgt(PT.C, 1, [DI("drives none", "mouse", "gar")], [DI("drives none", "zebrafish"), DI("drives none", "mouse", "fish", "zebrafish"), DI("drives none")], 1);
+/* D: wolves .4 and dogs .9 fit; breeding P/O alone drags the nose in dogs; P/O without the nose only from wolves */
+tgt(PT.D, 0, [{ aw: 0.4, ad: 0.9 }, { aw: 0.5, ad: 0.9 }], [{ aw: 0.9, ad: 0.9 }, { aw: 0.4, ad: 0.4 }, { aw: 0.1, ad: 0.9 }]);
+tgt(PT.D2, 0, [{ from: "dogs", keep: 0.5, wO: 0 }], [{ from: "wolves", keep: 0.5, wO: 0 }]);
+tgt(PT.D2, 1, [{ from: "wolves", keep: 0.5, wO: -0.4 }, { from: "wolves", keep: 0.3, wO: -0.4 }], [{ from: "dogs", keep: 0.5, wO: -0.9 }, { from: "dogs", keep: 0.3, wO: -0.8 }, { from: "dogs", keep: 0.3, wO: -1 }, { from: "wolves", keep: 0.5, wO: 0 }], 3, 2);
+flow("A", { coastB: 55, coastR: 0, inlandB: 55, inlandR: 0, x4: 0.25 }, [["A", [{ ...FIT, x4: 0.25 }, { ...FIT, x4: 0.65 }]], ["B", [{ wet: 1, u: 0.001 }]], ["B2", [{ wsd: 30 }]],
+  ["C", [DI("drives limb expression", "zebrafish"), DI("drives none", "mouse", "gar")]], ["D", [{ aw: 0.4, ad: 0.9 }]], ["D2", [{ from: "dogs", keep: 0.5, wO: 0 }, { from: "wolves", keep: 0.5, wO: -0.4 }]]]);
+`;
+
+/* ================= 27d: levels of selection ================= */
+PAGES.d = `
+/* A: helping spreads with a big benefit and few extra-pair chicks; with 3 a helper it fades only once most chicks are half-siblings */
+tgt(PT.A, 0, [{ epp: 0, b: 4 }, { epp: 0.2, b: 4 }, { epp: 0, b: 3 }], [{ epp: 0.6, b: 3 }, { epp: 0, b: 1 }, { epp: 0.8, b: 2 }]);
+tgt(PT.A, 1, [{ epp: 0.6 }, { epp: 0.8 }], [{ epp: 0 }], 3, 2);
+{ const q = play(PT.A, 0, { epp: 0.4, b: 2 }, 1)[0];
+  check("A: helpers' relatedness off the pedigree " + q.r.toFixed(3) + " against .25 + .25(1 - .4)^2 = " + q.rForm.toFixed(3), Math.abs(q.r - q.rForm) < 0.02);
+  check("A: the first brood splits into social and other fathers (" + q.soc.toFixed(2) + " + " + q.ep.toFixed(2) + " = " + q.laid.toFixed(2) + "), other fathers near 40%", Math.abs(q.soc + q.ep - q.laid) < 1e-9 && Math.abs(q.ep / q.laid - 0.4) < 0.03); }
+/* B: leaves larger than the root need leaf area to speed splitting; the correlation needs both traits to */
+tgt(PT.B, 0, [{ bA: 1, bB: 0 }, { bA: 2, bB: 2 }], [{ bA: 0, bB: 0 }, { bA: 0, bB: 2 }]);
+tgt(PT.B, 1, [{ bA: 2, bB: 2 }, { bA: 3, bB: 3 }], [{ bA: 0, bB: 0 }, { bA: 2, bB: 0 }, { bA: 0, bB: 2 }]);
+flow("A", { epp: 0.8, b: 0 }, [["A", [{ epp: 0, b: 4 }, { epp: 0.8 }]], ["B", [{ bA: 2, bB: 2 }, { bA: 2, bB: 2 }]]]);
+`;
+
+/* ================= run ================= */
+const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PAGES);
+const NARROW = `(() => { Review.refit(); Review.state.cfg.paintAll(); const over = []; for (const cv of document.querySelectorAll("canvas")) { const h = cv.parentElement; if (+cv.dataset.drawW > h.clientWidth + 1) over.push(cv.id); }
+  return (over.length ? "FAIL " : "ok   ") + "every canvas fits its panel (" + window.innerWidth + " wide)" + (over.length ? "  -- " + over.join(", ") : ""); })()`;
+const frames = want.map(k => `<iframe id="f${k}" src="http://127.0.0.1:${PORT}/app/lessons/lesson27${k}.html?preview=1" width="1500" height="1000"></iframe>
+<iframe id="g${k}" src="http://127.0.0.1:${PORT}/app/lessons/lesson27${k}.html?preview=1" width="1000" height="900"></iframe><pre id="o${k}"></pre><pre id="n${k}"></pre>`).join("\n");
+const probe = `<!doctype html><meta charset="utf-8"><title>pending</title>
+${frames}
+<script>
+const SRC = ${JSON.stringify(Object.fromEntries(want.map(k => [k, PRELUDE + PAGES[k] + TAIL])))}, NARROW = ${JSON.stringify(NARROW)};
+let n = 0; const total = ${want.length * 2};
+const run = (id, src, out) => document.getElementById(id).addEventListener("load", () => setTimeout(() => {
+  const w = document.getElementById(id).contentWindow; let res;
+  const errs = []; w.addEventListener("error", e => errs.push(e.message));
+  try { w.localStorage.clear(); const d = w.document, inp = d.querySelector("#score-name input"), btn = d.querySelector("#score-name button");
+        if (inp && btn) { inp.value = "Check Student"; inp.dispatchEvent(new w.Event("input")); btn.click(); } } catch (e) {}
+  setTimeout(() => { try { res = String(w.eval(src)); } catch (e) { res = "THREW " + e.message + " @ " + (e.stack||"").split("\\n")[1]; }
+    if (errs.length) res += " ;; FAIL page errors: " + errs.join(" | ");
+    document.getElementById(out).textContent = res;
+    if (++n === total) document.title = "done"; }, 900);
+}, 2500));
+for (const k of ${JSON.stringify(want)}) { run("f" + k, SRC[k], "o" + k); run("g" + k, NARROW, "n" + k); }
+</script>`;
+const probePath = path.join(ROOT, "_check_l27_" + PORT + ".html");
+fs.writeFileSync(probePath, probe);
+const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory", ROOT], { stdio: "ignore", detached: true });
+const cleanup = () => { try { process.kill(-server.pid); } catch (e) {} try { fs.unlinkSync(probePath); } catch (e) {} };
+process.on("exit", cleanup);
+setTimeout(() => {
+  const r = spawnSync(CHROME, ["--headless=new", "--disable-gpu", "--virtual-time-budget=3000000", "--dump-dom", `http://127.0.0.1:${PORT}/_check_l27_${PORT}.html`], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const dec = s => s.replace(/&quot;/g, '"').replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
+  let bad = false;
+  for (const k of want) {
+    console.log("== lesson27" + k);
+    const m = new RegExp('<pre id="o' + k + '">([\\s\\S]*?)</pre>').exec(r.stdout || ""), m2 = new RegExp('<pre id="n' + k + '">([\\s\\S]*?)</pre>').exec(r.stdout || "");
+    if (!m || !m[1]) { console.log("FAIL no result -- is Chrome at " + CHROME + " ?"); bad = true; continue; }
+    const text = dec(m[1]), lines = text.split(" ;; ");
+    for (const line of lines) console.log(line);
+    if (!/ALL BARS PASS/.test(text) || /FAIL page errors/.test(text)) bad = true;
+    const reported = lines.filter(l => /^(ok|FAIL)\s/.test(l) && !/page errors/.test(l)).length, ranLine = /^RAN (\d+)$/.exec(lines.find(l => /^RAN \d+$/.test(l)) || "");
+    if (!ranLine || +ranLine[1] !== reported) { console.log("FAIL harness  " + (ranLine ? ranLine[1] : "?") + " checks ran, " + reported + " came back"); bad = true; }
+    const narrow = m2 ? dec(m2[1]) : "FAIL narrow frame gave nothing"; console.log(narrow); if (!/^ok/.test(narrow)) bad = true;
+  }
+  cleanup(); process.exit(bad ? 1 : 0);
+}, 700);
