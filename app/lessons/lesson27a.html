@@ -36,20 +36,19 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <p class="simtext">Set what a chain pays for lower prices, better food and faster service, and how often chance events hit it. Each chain splits the same budget its own way. Go plays ten chains from 1960 to 2020, ten times over.</p>
+        <p class="simtext">Pick the chain you think will have the most restaurants in 2020, then press Go. Go plays 1960 to 2020 twenty times from the same start.</p>
       </div>
       <div class="panel">
-        <h3 class="plot">Share of all restaurants, by chain, 1960–2020</h3>
+        <h3 class="plot">Ten restaurant chains in 1960 (click a chain to pick it)</h3>
+        <canvas id="A_deck" width="760" height="300"></canvas>
+      </div>
+      <div class="panel">
+        <h3 class="plot">Share of all restaurants, by chain, 1960–2020 (first of the 20 replays)</h3>
         <canvas id="A_share" width="760" height="230"></canvas>
       </div>
       <div class="panel">
-        <h3 class="plot">Share of all restaurants in 2020 vs. each trait (one dot per chain)</h3>
-        <canvas id="A_traits" width="760" height="200"></canvas>
-      </div>
-      <div class="panel">
-        <h3 class="plot">Chain with the largest share in 2020, in 10 replays of the same 1960 start</h3>
+        <h3 class="plot">Replays won by each chain (most restaurants in 2020)</h3>
         <canvas id="A_reps" width="760" height="170"></canvas>
-        <details class="opt"><summary>Numerical values</summary><div class="readout" id="A_read"></div></details>
       </div>
     </div>
     <div class="col">
@@ -59,9 +58,8 @@
         <p class="ttext" id="A_ttext"></p>
         <ul class="rules" id="A_rules"></ul>
         <div class="controls">
-          <div id="A_ctl"></div>
           <div class="practice-row"><input type="checkbox" id="A_practice" /><label for="A_practice">practice run (does not count)</label></div>
-          <div class="buttons"><button id="A_go" class="accent">Go</button><button id="A_next" class="ghost" hidden>Next target</button></div>
+          <div class="buttons"><button id="A_go" class="accent">Go</button><button id="A_deal" class="ghost" hidden>New chains</button><button id="A_next" class="ghost" hidden>Next target</button></div>
         </div>
         <div class="verdict" id="A_verdict"></div>
       </div>
@@ -226,121 +224,104 @@ const GREY = "#b5b2aa";
 const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, C1: 7 };
 
 /* =====================================================================
-   A (a, b) — chains of restaurants (JM's model, 2026-12-09). Ten chains
-   in 1960, one restaurant each; a new chain every 5 years. A chain splits
-   a budget of 3 among low prices, food quality and speed (a Dirichlet(2,
-   2, 2) draw: a point in one is a point not in another) and has its own
-   cost to open a restaurant (e^(.1 z), about 1). A trait's score = budget
-   share x 3 / what a point costs. Diners like a restaurant as (1 + the
-   three scores)^2; a year's spending (40 e^(.05 year)) goes to restaurants
-   in proportion to how much they are liked; a chain opens spending /
-   (20 x its cost) restaurants and closes 8% a year. Chance events:
-   none = the expected numbers (one history); otherwise openings and
-   closings are drawn, and at "some" and "many" a chain loses 70% of its
-   restaurants with chance .04 / .10 a year. The chains are the student's
-   own (pageSeed), the same in every run and replay; a run plays 10
-   replays of history from them.
-   Measured (scratch prototype, 150 chain sets): (a) the most common
-   chain's food below the chains' average and share vs. food r < 0:
-   food .5, prices and speed 2 (the start): .00 at chance none, .00 few;
-   all three equal .39; food 4, the others .5: 1.00 none, .99 few, .97
-   some, .95 many (at chance none it is deterministic, so the student's
-   chains are picked so that it hits). The most common chain's median
-   share in 2020 .42 (food 4) to .57 (the start), 3-4 chains above 5%
-   (a budget of 10 and the same rule put one chain at 100%: unreadable).
-   (b) 3+ different chains on top in 10 replays, 80 chain sets: chance
-   none 0; few .69 at the start's costs, 1.00 at equal costs; some .90 /
-   1.00; many .99 / 1.00.
+   A (a, b) — pick the winner (JM, 2026-12-10: "an array of businesses with
+   faster food, better food, and cheaper food values (pulled from a hidden
+   tradeoff distribution) & the students need to pick the winner"). Ten
+   chains, three restaurants each in 1960. A chain's cheapness, food and
+   speed are shares of one whole (a Dirichlet(2, 2, 2) draw: more of one is
+   less of the others); diners like it as the square root of their product,
+   so the best all-rounder beats a chain that is the best at one thing.
+   Spending grows 5% a year and goes to restaurants by how much they are
+   liked; a chain opens what its share of it buys, closes 8% a year, and
+   loses half its restaurants with chance 3% a year. All of it is drawn, so
+   the same ten chains can end differently: a Go plays 20 replays.
+   Ten chains are dealt only if the best all-rounder and the second are
+   neither the best at any one thing, and 40 scratch replays put the first
+   on top in 40% or more, the second 15% or more, the first 15 points
+   ahead. Measured (overhaul doc): the first wins the most of 20 replays
+   .98, both win at least one .98, the best food the most 0. A new ten
+   after every run.
    ===================================================================== */
-const CH = { K0: 10, Y: 60, NEW: 5, BUD: 3, FSD: 0.1, CLOSE: 0.08, G0: 40, GR: 0.05, SHOCK: [0, 0, 0.04, 0.1], REPS: 10 };
-const TRAIT = ["low prices", "food quality", "speed"];
+const CH = { N: 10, START: 3, Y: 60, CLOSE: 0.08, GR: 0.05, SHOCK: 0.03, REPS: 20 };
+const TRAIT = ["cheaper", "better food", "faster"];
 function pois(m, r) { if (m > 30) return Math.max(0, Math.round(m + Math.sqrt(m) * gaussR(r))); const L = Math.exp(-m); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
-function dirich(r) { const g = [0, 0, 0].map(() => -Math.log(r()) - Math.log(r())), t = g[0] + g[1] + g[2]; return g.map(x => x / t); }
-function chWorld(cost, chainSeed, histSeed, chance) {
-  const rc = mulberry32(chainSeed), rh = mulberry32(histSeed), C = [];
-  const mk = born => { const a = dirich(rc), c = { name: String.fromCharCode(65 + C.length), a, f: Math.exp(CH.FSD * gaussR(rc)), n: 1, born, hist: Array(born).fill(0) };
-    c.tr = a.map((x, t) => CH.BUD * x / cost[t]); c.ap = (1 + c.tr[0] + c.tr[1] + c.tr[2]) ** 2; C.push(c); };
-  for (let i = 0; i < CH.K0; i++) mk(0);
+function dirich(r) { const g = [0, 0, 0].map(() => -Math.log(1 - r()) - Math.log(1 - r())), t = g[0] + g[1] + g[2]; return g.map(x => x / t); }
+/* one history: each chain's share of all restaurants, year by year, and who ended on top */
+function chWorld(D, rng) {
+  const ap = D.map(a => Math.sqrt(27 * a[0] * a[1] * a[2])), n = D.map(() => CH.START), hist = D.map(() => []);
   for (let y = 0; y <= CH.Y; y++) {
-    const tot = C.reduce((s, c) => s + c.n, 0); for (const c of C) c.hist.push(tot ? c.n / tot : 0);
-    if (y === CH.Y) break;
-    if (y > 0 && y % CH.NEW === 0) { mk(y); C[C.length - 1].hist.push(0); }
-    const GDP = CH.G0 * Math.exp(CH.GR * y), W = C.reduce((s, c) => s + c.n * c.ap, 0);
-    for (const c of C) {
-      if (c.n <= 0) continue;
-      const m = GDP * c.n * c.ap / W / (20 * c.f);
-      if (!chance) { c.n += m - c.n * CH.CLOSE; continue; }
-      c.n += pois(m, rh) - binom(Math.round(c.n), CH.CLOSE, rh);
-      if (rh() < CH.SHOCK[chance]) c.n = Math.round(c.n * 0.3);
-    }
+    const tot = n.reduce((a, b) => a + b, 0), W = n.reduce((s, x, i) => s + x * ap[i], 0); n.forEach((x, i) => hist[i].push(tot ? x / tot : 0));
+    if (y === CH.Y || !W) continue;
+    const open = 2 * CH.START * Math.exp(CH.GR * y);
+    for (let i = 0; i < CH.N; i++) { if (!n[i]) continue; n[i] += pois(open * n[i] * ap[i] / W, rng) - binom(n[i], CH.CLOSE, rng); if (rng() < CH.SHOCK) n[i] = Math.round(n[i] * 0.5); }
   }
-  const fin = C.map(c => c.hist[CH.Y]), q = C.map(c => c.tr[1]);
-  const top = fin.indexOf(Math.max(...fin)), bestQ = q.indexOf(Math.max(...q)), avgQ = meanOf(q);
-  return { C, fin, top, bestQ, avgQ, topQ: q[top], topBelow: q[top] < avgQ, r: [0, 1, 2].map(t => corr(fin, C.map(c => c.tr[t]))) };
+  return { hist, top: n.indexOf(Math.max(...n)) };
 }
-const costOf = set => [set.p, set.q, set.s];
-/* the student's own chains: their start (food cheap) misses (a), and food dear with the rest cheap hits it, with no chance events */
-const chOk = s => { const a = chWorld([2, 0.5, 2], s, 1, 0), b = chWorld([0.5, 4, 0.5], s, 1, 0); return !(a.topBelow && a.r[1] < 0) && b.topBelow && b.r[1] < 0; };
-const CH_SEED = typeof seedSatisfying === "function" ? seedSatisfying("l27a-chains", chOk, 200, 1, 999999) : 4242;
-function chRun(set, seed) {
-  const reps = []; for (let h = 0; h < CH.REPS; h++) reps.push(chWorld(costOf(set), CH_SEED, seed + 7919 * h, set.chance));
-  const wins = {}; for (const w of reps) { const nm = w.C[w.top].name; wins[nm] = (wins[nm] || 0) + 1; }
-  return { reps, w: reps[0], wins, distinct: Object.keys(wins).length };
+function chWins(D, seed, reps) { const rng = mulberry32(seed), wins = new Array(CH.N).fill(0); let first = null; for (let h = 0; h < reps; h++) { const w = chWorld(D, rng); if (!h) first = w; wins[w.top]++; } return { wins, first }; }
+const PICKS = new Set();
+let DECK = null, dealt = 0;
+function dealDeck() {
+  PICKS.clear(); const base = pageSeed("l27aDeck", 1, 999999);
+  for (let k = 0; ; k++) {
+    const sd = base + 7919 * ++dealt, rc = mulberry32(sd), D = Array.from({ length: CH.N }, () => dirich(rc)), P = D.map(a => a[0] * a[1] * a[2]);
+    const order = P.map((_, i) => i).sort((a, b) => P[b] - P[a]), best = [0, 1, 2].map(t => D.reduce((b, a, i) => a[t] > D[b][t] ? i : b, 0));
+    if (k < 2000) {
+      if (best.includes(order[0]) || best.includes(order[1]) || P[order[0]] < 1.15 * P[order[1]]) continue;
+      const w = chWins(D, sd + 1, 40).wins.map(x => x / 40); if (w[order[0]] < 0.4 || w[order[1]] < 0.15 || w[order[0]] - w[order[1]] < 0.15) continue;
+    }
+    DECK = { D, order, best, played: false }; return;
+  }
 }
-const COSTS = [0.5, 1, 2, 4], costFmt = v => "$" + v + " a point";
+dealDeck();
+const chName = i => String.fromCharCode(65 + i), chNeed = S => !S.done && S.round === 1 ? 2 : 1;
+function chRun(set, seed) { const { wins, first } = chWins(DECK.D, seed, CH.REPS); return { deck: DECK, picks: [...PICKS], wins, w: first }; }
 const PA = {
   stage: "A", ms: 2200, bits: ["A1", "A2"],
-  ctl: [{ key: "p", label: "cost of lower prices", vals: COSTS, fmt: costFmt, start: 2 },
-        { key: "q", label: "cost of better food", vals: COSTS, fmt: costFmt, start: 0.5 },
-        { key: "s", label: "cost of faster service", vals: COSTS, fmt: costFmt, start: 2 },
-        { key: "chance", label: "chance events (closures, lawsuits)", vals: [0, 1, 2, 3], fmt: v => ["none", "few", "some", "many"][v], start: 0 }],
   rounds: [
-    { text: "(a) Most common chain, not the best food", rules: [
-      { txt: "most common chain's food quality: below the average chain's", ok: s => s.w.topBelow, val: s => f1(s.w.topQ) + " vs. " + f1(s.w.avgQ) },
-      atMost("share vs. food quality: r below 0", s => s.w.r[1], -1e-9, v => (v >= 0 ? "+" : "") + f2(v))],
-      pic: (ctx, K) => { const pts = [[0.08, 0.82], [0.18, 0.55], [0.3, 0.6], [0.42, 0.38], [0.52, 0.3], [0.63, 0.22], [0.75, 0.12], [0.86, 0.1], [0.94, 0.05]];
-        K.line(ctx, u => 0.78 - 0.78 * u, MUTED, 1.4); K.dots(ctx, pts); K.box(ctx, 0.04, 0.12, 0.7, 0.94); } },
-    { text: "(b) Same 1960 start, different winners", rules: [
-      atLeast("different chains on top across the 10 replays: 3 or more", s => s.distinct, 3, String)],
-      pic: (ctx, K) => { K.bars(ctx, [0.9, 0.7, 0.45, 0.25, 0.25]); K.box(ctx, 0.02, 0.98, 0, 0.98); } }],
+    { text: "(a) Pick the chain that becomes the most common", rules: [
+      { txt: "your chain wins more of the 20 replays than any other", ok: s => s.picks.length === 1 && s.wins[s.picks[0]] === Math.max(...s.wins), val: s => s.picks.length ? "won " + s.picks.map(i => s.wins[i]).join(" and ") : "none picked" }],
+      pic: (ctx, K) => { K.bars(ctx, [0.15, 0.3, 0.85, 0.1, 0.2, 0.08]); K.box(ctx, 0.345, 0.488, 0, 0.95); } },
+    { text: "(b) Same start: pick two chains that could each win", rules: [
+      { txt: "each of your two chains wins at least 1 of the 20 replays", ok: s => s.picks.length === 2 && s.picks.every(i => s.wins[i] > 0), val: s => s.picks.length ? "won " + s.picks.map(i => s.wins[i]).join(" and ") : "none picked" }],
+      pic: (ctx, K) => { K.bars(ctx, [0.02, 0.4, 0.8, 0.1, 0.2, 0.02]); K.box(ctx, 0.18, 0.32, 0, 0.95); K.box(ctx, 0.345, 0.488, 0, 0.95); } }],
   freeText: "Both targets hit.",
   simulate: (set, seed) => chRun(set, seed), paint: () => A_paint(),
+  afterRun: () => { DECK.played = true; },
+  onRound: S => { if (S.done) return; if (DECK.played) dealDeck(); PICKS.clear(); },
+  onSync: S => { const go = $("A_go"); if (DECK.played || PICKS.size !== chNeed(S)) go.disabled = true; $("A_deal").hidden = !DECK.played || S.waiting || !!S.run; },
 };
+const DECKROW = { y: 34, h: 26 };
+function pickChain(e) {
+  const S = Review.parts.A; if (S.run || S.waiting || DECK.played) return;
+  const i = Math.floor((Review.U.framePt($("A_deck"), e, 760).y - DECKROW.y) / DECKROW.h); if (i < 0 || i >= CH.N) return;
+  if (PICKS.has(i)) PICKS.delete(i); else { while (PICKS.size >= chNeed(S)) PICKS.delete(PICKS.values().next().value); PICKS.add(i); }
+  $("A_verdict").innerHTML = ""; Review.syncPart(S); A_paint();
+}
 function A_paint() {
-  const S = Review.parts.A, q = S && shownRun(S), sh = q ? q.shown : 0, done = q && sh >= 1, w = q ? q.w : null;
-  const colOf = i => !w ? GREY : i === w.top ? HOT : i === w.bestQ ? BLUE : GREY;
-  { const { ctx } = frameCanvas("A_share", 760, 230);
-    const ym = w ? Math.max(0.3, Math.ceil(Math.max(...w.fin, ...w.C.map(c => Math.max(...c.hist))) * 10) / 10) : 1, F = frame(70, 14, 520, 170, 0, CH.Y, 0, ym);
-    axes(ctx, F, ticks(0, CH.Y, 6, v => String(1960 + Math.round(v))), ticks(0, ym, ym > 0.5 ? 5 : 3, v => pc(v)), "year", "share of all restaurants");
-    if (w) {
-      const yN = Math.floor(sh * CH.Y), order = w.C.map((c, i) => i).sort((a, b) => (colOf(a) !== GREY) - (colOf(b) !== GREY));
-      for (const i of order) { const c = w.C[i], col = colOf(i); polyline(ctx, c.hist.slice(0, yN + 1).map((v, y) => [F.x(y), F.y(v)]).slice(c.born), col, col === GREY ? 1.2 : 2.6, col === GREY ? 0.8 : 1);
-        if (col !== GREY && yN >= CH.Y) cardText(ctx, c.name, F.x(CH.Y) + 6, F.y(c.hist[CH.Y]), { size: 12, col, bold: true }); }
-      cardText(ctx, "most common: chain " + w.C[w.top].name, F.x0 + F.w + 24, F.y0 + 8, { size: 12, col: HOT, bold: true });
-      cardText(ctx, "best food: chain " + w.C[w.bestQ].name, F.x0 + F.w + 24, F.y0 + 26, { size: 12, col: BLUE, bold: true });
-    } else cardText(ctx, "press Go", F.x(30), F.y(ym / 2), { size: 13, col: MUTED, align: "center" });
+  const S = Review.parts.A, q0 = S && shownRun(S), q = q0 && q0.deck === DECK ? q0 : null, sh = q ? q.shown : 0, done = q && sh >= 1;
+  const top = done ? q.wins.indexOf(Math.max(...q.wins)) : -1;
+  { const { ctx } = frameCanvas("A_deck", 760, 300), X = [110, 295, 480], w = 150;
+    TRAIT.forEach((t, k) => cardText(ctx, t, X[k], 16, { size: 13, bold: true }));
+    DECK.D.forEach((a, i) => { const y = DECKROW.y + (i + 0.5) * DECKROW.h, on = PICKS.has(i);
+      if (on) { ctx.fillStyle = "rgba(47,107,143,0.14)"; ctx.fillRect(4, y - DECKROW.h / 2, 752, DECKROW.h); }
+      dot(ctx, 22, y, 6, on ? BLUE : "#fff", on ? BLUE : MUTED, 1.4); cardText(ctx, "chain " + chName(i), 36, y, { size: 13, bold: on });
+      a.forEach((v, k) => { ctx.fillStyle = "#efeee8"; ctx.fillRect(X[k], y - 7, w, 14); ctx.fillStyle = on ? BLUE : "#8a8782"; ctx.fillRect(X[k], y - 7, Math.min(1, v / 0.8) * w, 14); });
+      if (done) cardText(ctx, "won " + q.wins[i], 748, y, { size: 12.5, align: "right", col: i === top ? HOT : MUTED, bold: i === top }); });
     ctx.restore(); }
-  { const { ctx } = frameCanvas("A_traits", 760, 200);
-    const ym = w ? Math.max(0.1, Math.ceil(Math.max(...w.fin) * 10) / 10) : 1;
-    [1, 0, 2].forEach((t, k) => {
-      const xm = w ? Math.max(1, Math.ceil(Math.max(...w.C.map(c => c.tr[t])))) : 6, F = frame(70 + k * 235, 22, 190, 120, 0, xm, 0, ym);
-      axes(ctx, F, ticks(0, xm, xm % 2 ? 1 : 2, v => String(+v.toFixed(1))), k === 0 ? ticks(0, ym, 2, v => pc(v)) : [], TRAIT[t] + " (points)", k === 0 ? "share in 2020" : null);
-      if (done) { w.C.forEach((c, i) => { if (colOf(i) === GREY) dot(ctx, F.x(c.tr[t]), F.y(w.fin[i]), 3.4, "rgba(29,29,27,0.45)"); });
-        [w.bestQ, w.top].forEach(i => dot(ctx, F.x(w.C[i].tr[t]), F.y(w.fin[i]), 4.6, colOf(i)));
-        cardText(ctx, "r = " + (w.r[t] >= 0 ? "+" : "−") + Math.abs(w.r[t]).toFixed(2), F.x0 + F.w / 2, 8, { size: 12.5, bold: true, align: "center" }); }
-    });
+  { const { ctx } = frameCanvas("A_share", 760, 230), ym = q ? Math.max(0.3, Math.ceil(Math.max(...q.w.hist.map(h => Math.max(...h))) * 10) / 10) : 1, F = frame(70, 14, 560, 170, 0, CH.Y, 0, ym);
+    axes(ctx, F, ticks(0, CH.Y, 6, v => String(1960 + Math.round(v))), ticks(0, ym, ym > 0.5 ? 5 : 3, pc), "year", "share of all restaurants");
+    if (q) { const yN = Math.floor(sh * CH.Y), colOf = i => done && i === q.w.top ? HOT : q.picks.includes(i) ? BLUE : GREY;
+      [...q.w.hist.keys()].sort((a, b) => (colOf(a) !== GREY) - (colOf(b) !== GREY)).forEach(i => { const col = colOf(i), h = q.w.hist[i]; polyline(ctx, h.slice(0, yN + 1).map((v, y) => [F.x(y), F.y(v)]), col, col === GREY ? 1.2 : 2.6); });
+      const tags = [...new Set([...(done ? [q.w.top] : []), ...q.picks])].map(i => ({ i, y: F.y(q.w.hist[i][yN]) })).sort((a, b) => a.y - b.y); tags.forEach((t, k) => { if (k && t.y < tags[k - 1].y + 14) t.y = tags[k - 1].y + 14; });
+      for (const t of tags) cardText(ctx, "chain " + chName(t.i) + (done && t.i === q.w.top ? (q.picks.includes(t.i) ? " (yours)" : "") : " (yours)"), F.x0 + F.w + 8, Math.min(t.y, F.y0 + F.h), { size: 12, col: colOf(t.i), bold: true });
+    } else cardText(ctx, "pick a chain, then Go", F.x(30), F.y(ym / 2), { size: 13, col: MUTED, align: "center" });
     ctx.restore(); }
-  { const { ctx } = frameCanvas("A_reps", 760, 170), names = done ? Object.keys(q.wins).sort() : [];
-    const F = frame(70, 12, 600, 110, -0.5, Math.max(names.length, 1) - 0.5, 0, CH.REPS);
-    axes(ctx, F, [], ticks(0, CH.REPS, 2, v => String(Math.round(v))), null, "replays on top");
-    if (done) names.forEach((nm, i) => { const v = q.wins[nm], x = F.x(i), bw = Math.min(70, 440 / names.length);
-      ctx.fillStyle = "#8a8782"; ctx.globalAlpha = 0.85; ctx.fillRect(x - bw / 2, F.y(v), bw, F.y(0) - F.y(v)); ctx.globalAlpha = 1;
-      cardText(ctx, String(v), x, F.y(v) - 9, { size: 12, bold: true, align: "center" }); cardText(ctx, "chain " + nm, x, F.y0 + F.h + 14, { size: 12, align: "center" }); });
-    else cardText(ctx, q ? "…" : "press Go", F.x0 + F.w / 2, F.y(5), { size: 13, col: MUTED, align: "center" });
+  { const { ctx } = frameCanvas("A_reps", 760, 170), F = frame(70, 12, 600, 110, -0.5, CH.N - 0.5, 0, CH.REPS);
+    axes(ctx, F, [], ticks(0, CH.REPS, 4, v => String(Math.round(v))), null, "replays won");
+    for (let i = 0; i < CH.N; i++) { const x = F.x(i), mine = q && q.picks.includes(i); cardText(ctx, chName(i), x, F.y0 + F.h + 14, { size: 12.5, align: "center", bold: !!mine, col: mine ? BLUE : INK });
+      if (done && q.wins[i]) { ctx.fillStyle = i === top ? HOT : mine ? BLUE : "#8a8782"; ctx.globalAlpha = 0.85; ctx.fillRect(x - 20, F.y(q.wins[i]), 40, F.y(0) - F.y(q.wins[i])); ctx.globalAlpha = 1; cardText(ctx, String(q.wins[i]), x, F.y(q.wins[i]) - 9, { size: 12, bold: true, align: "center" }); } }
+    cardText(ctx, "chain (blue: yours)", F.x0 + F.w / 2, F.y0 + F.h + 36, { size: 11, col: MUTED, align: "center" });
     ctx.restore(); }
-  $("A_read").innerHTML = done ? '<table class="vals"><tr><th>chain</th><th>started</th><th>low prices</th><th>food quality</th><th>speed</th><th>cost to open a restaurant</th><th>share in 2020</th></tr>' +
-    w.C.map(c => "<tr><td>" + c.name + "</td><td>" + (1960 + c.born) + "</td><td>" + f1(c.tr[0]) + "</td><td>" + f1(c.tr[1]) + "</td><td>" + f1(c.tr[2]) + "</td><td>" + f2(c.f) + "</td><td>" + pc(c.hist[CH.Y]) + "</td></tr>").join("") + "</table>" +
-    lab("on top in the 10 replays: ") + Object.keys(q.wins).sort().map(nm => "chain " + nm + " " + q.wins[nm]).join(", ") : "";
 }
 
 /* =====================================================================
@@ -624,10 +605,12 @@ Review.tabs("lesson27a");
 Review.page({ moduleId: "lesson27a", bits: BIT, record: (name, ok) => Score.recordCheckpoint(BIT[name], ok), parts: { A: PA, A2: PA2, B: PB, C: PC },
   stages: { A: { parts: ["A", "A2"], qs: QA }, B: { parts: ["B"], qs: QB }, C: { parts: ["C"], qs: QC } }, paintAll });
 mountSloth();
+$("A_deck").style.cursor = "pointer"; $("A_deck").addEventListener("click", pickChain);
+$("A_deal").addEventListener("click", () => { const S = Review.parts.A; if (S.run || S.waiting) return; dealDeck(); S.last = null; $("A_verdict").innerHTML = ""; Review.syncPart(S); A_paint(); });
 
 Score.init({
   moduleId: "lesson27a",
-  version: 4,      /* 1: draft 1, 2026-12-09. 2: no questions to answer. 3: draft 3 (JM's notes): one target per exam part (A 4, B 3, C 1, D 2), new chains model for (a, b); the sloth's sliders became a path diagram (same bit, same rule). 4: no extra credit (JM) */
+  version: 5,      /* 1: draft 1, 2026-12-09. 2: no questions to answer. 3: draft 3 (JM's notes): one target per exam part (A 4, B 3, C 1, D 2), new chains model for (a, b); the sloth's sliders became a path diagram (same bit, same rule). 4: no extra credit (JM). 5: (a, b) pick the winner, no sliders (JM) */
   scaffold: 8,
   mountNamePrompt: "#score-name",
   mountFinalCode:  "#score-final",

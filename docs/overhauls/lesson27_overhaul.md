@@ -289,3 +289,18 @@ Done. Checks pass (27a and 27c bars, structure, layout); not looked at in a brow
 
 JM, next: "The target panel for 27c alligator is weird--instead of dots, I'd prefer spindle plots for the targets & the simulation results." Done: a
 spindle a population a tank (width: how common each size is among its 50 babies; white bar, the median), on the plot and in the four target pictures.
+
+## 2026-12-10 — restaurant sliders → pick the winner (JM)
+
+JM: the restaurant sliders are "pseudo numbers" where "the values literally don't matter to the students. Rather the simulation should show an
+array of businesses with faster food, better food, and cheaper food values (pulled from a hidden tradeoff distribution) & the students need to pick
+the 'winner' then let them run and see how well they did. Something more directly tied to the actual question and phenomenon".
+
+Plan: no sliders. Ten chains, bars for cheaper, better food, faster (a hidden Dirichlet). (a) pick one; it must win more of 20 replays than any other.
+(b) pick two from one start; each must win at least once. A new ten after every run, so nobody picks off the last result. 27a v5.
+Prototype (150 candidate decks; liking = sqrt(27 x cheap x food x fast), 3 restaurants each, 3% yearly chance of losing half): on the decks kept
+(top two all-rounders, neither best at anything, first ahead of the second, both winning), the best all-rounder wins most of 20 replays .98, both win at least once .98,
+the best-food chain wins most 0.
+
+Done. On the page, over 8 deals: the best all-rounder hit (a) 8, the best two hit (b) 8, the best-food chain hit (a) 0. The plot of share against each
+trait and the numbers panel are gone (the array shows the traits). Not looked at in a browser.

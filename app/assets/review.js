@@ -290,7 +290,7 @@
   /* ---- the bar of tabs: the four pages. A tick on a tab this browser has finished (any name). ---- */
   /* id, name, and the page's Score version: saved progress is kept per version, as Score keeps its bits, so a version change
      starts both again together (check_lesson27_numbers.js holds the two versions equal) */
-  const TABS = [["lesson27a", "1 · Evolutionary Forces", 4], ["lesson27b", "2 · Trees and ancestry", 4], ["lesson27c", "3 · Development and plasticity", 4], ["lesson27d", "4 · Levels of selection", 3]];
+  const TABS = [["lesson27a", "1 · Evolutionary Forces", 5], ["lesson27b", "2 · Trees and ancestry", 4], ["lesson27c", "3 · Development and plasticity", 4], ["lesson27d", "4 · Levels of selection", 3]];
   const progressKey = id => "bio202-review:" + id + ":v" + TABS.find(t => t[0] === id)[2] + ":";
   function tabs(current) {
     const host = $("tabs"); if (!host) return;
