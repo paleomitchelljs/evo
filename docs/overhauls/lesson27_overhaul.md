@@ -304,3 +304,11 @@ the best-food chain wins most 0.
 
 Done. On the page, over 8 deals: the best all-rounder hit (a) 8, the best two hit (b) 8, the best-food chain hit (a) 0. The plot of share against each
 trait and the numbers panel are gone (the array shows the traits). Not looked at in a browser.
+
+JM, next: "Let's have the **option** to do it 10 times, but let's only 'force' them to choose once. Let's also have an 'ease of franchise' bar which is a
+function of cheapness while the success of a new franchise is a function of all 3." Plan: one target, one pick, one run; any pick counts (the run reports how
+it did) and opens both keys, (a) and (b). "Run 10 times" and "New chains" are optional. Ease = sqrt(cheapness): how many franchises a chain tries; each
+succeeds with chance sqrt(27 x cheap x food x fast), at most 1. 27a v6, 7 bits.
+
+Done. On the page, 8 deals x 60 runs: the likeliest winner won 257 of 480, the best-food chain 0, and every deal had two or more winners. Not looked at in a browser.
+Open for JM: (b) has no target of its own now, an exception to "one target per exam part".

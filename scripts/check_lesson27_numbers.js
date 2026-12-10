@@ -80,18 +80,18 @@ const PAGES = {};
 
 /* ================= 27a: evolutionary forces ================= */
 PAGES.a = `
-/* A (a): the best all-rounder wins; the best food, the cheapest and the fastest do not. (b): the two best all-rounders each win sometimes; one pick, or one with
-   no chance, misses. Eight deals, the share hit. Every deal's top two are the best at nothing. */
+/* A: one pick, any pick, run once, hits; no pick misses. Over eight deals the likeliest winner is the best at nothing, the best food hardly ever wins,
+   the same start has more than one winner, and the cheaper chain is always the easier to franchise */
 const PKC = (name, f) => ({ _name: name, _pre: () => { PICKS.clear(); f().forEach(i => PICKS.add(i)); } });
-const TOP1 = PKC("[best all-rounder]", () => [DECK.order[0]]), TOP2 = PKC("[best two all-rounders]", () => DECK.order.slice(0, 2)), LAST = PKC("[best, worst]", () => [DECK.order[0], DECK.order[9]]);
-tgt(PT.A, 0, [TOP1], [PKC("[best food]", () => [DECK.best[1]]), PKC("[cheapest]", () => [DECK.best[0]]), PKC("[fastest]", () => [DECK.best[2]]), PKC("[none]", () => [])]);
-tgt(PT.A, 1, [TOP2], [TOP1, LAST, PKC("[none]", () => [])]);
-{ let a = 0, b = 0, food = 0, best = 0; const t0 = performance.now(), seen = new Set();
-  for (let k = 0; k < 8; k++) { a += hitN(PT.A, 0, TOP1, 1); seen.add(DECK.D.join()); if (DECK.best.some(i => DECK.order.slice(0, 2).includes(i))) best++; b += hitN(PT.A, 1, TOP2, 1); food += hitN(PT.A, 0, PKC("", () => [DECK.best[1]]), 1); }
-  check("A: over 8 deals the best all-rounder hits (a) " + a + ", the best two hit (b) " + b + ", the best food hits (a) " + food + "; 24 deals and runs in " + Math.round(performance.now() - t0) + " ms", a >= 7 && b >= 7 && food === 0 && seen.size === 8 && best === 0); }
-{ const S = PT.A; R.openRound(S); R.syncPart(S); const go0 = $("A_go").disabled, cv = $("A_deck"), b = cv.getBoundingClientRect(), row = i => cv.dispatchEvent(new MouseEvent("click", { clientX: b.left + 30, clientY: b.top + (34 + 26 * (i + 0.5)) * b.height / 300 }));
-  S.round = 0; row(3); const one = [...PICKS].join(), go1 = $("A_go").disabled; row(5); const two = [...PICKS].join(), old = DECK; R.goPart(S); R.finishNow(S); const shut = $("A_go").disabled && !$("A_deal").hidden; $("A_deal").click();
-  check("A: Go waits for a pick; a click picks, the next replaces it; after a run Go waits for new chains", go0 && one === "3" && !go1 && two === "5" && shut && DECK !== old && $("A_deal").hidden && !PICKS.size, [go0, one, go1, two, shut, PICKS.size].join(" ")); }
+const TOP1 = PKC("[best all-rounder]", () => [DECK.order[0]]);
+tgt(PT.A, 0, [TOP1, PKC("[best food]", () => [DECK.best[1]])], [PKC("[none]", () => [])]);
+{ let first = 0, food = 0, several = 0, best = 0, mono = 0;
+  for (let k = 0; k < 8; k++) { dealDeck(); const w = chWins(DECK.D, 99 + k, 60).wins; first += w[DECK.order[0]]; food += w[DECK.best[1]]; if (w.filter(x => x).length >= 2) several++; if (DECK.best.includes(DECK.order[0])) best++;
+    const c = DECK.D.slice().sort((a, b) => a[0] - b[0]).map(ease); if (c.every((x, i) => !i || x >= c[i - 1])) mono++; }
+  check("A: over 8 deals the likeliest winner wins " + first + " of 480 runs, the best food " + food + "; different winners in " + several + " deals", first > 160 && food < 48 && several === 8 && best === 0 && mono === 8); }
+{ const S = PT.A; dealDeck(); S.done = false; S.results = []; R.openRound(S); R.syncPart(S); const go0 = $("A_go").disabled, cv = $("A_deck"), b = cv.getBoundingClientRect(), row = i => cv.dispatchEvent(new MouseEvent("click", { clientX: b.left + 30, clientY: b.top + (34 + 26 * (i + 0.5)) * b.height / 300 }));
+  row(3); row(5); const one = [...PICKS].join(), go1 = $("A_go").disabled; $("A_go").click(); R.finishNow(S); const n1 = DECK.runs; $("A_ten").click(); R.finishNow(S); const n2 = DECK.runs, won = DECK.wins.reduce((a, b) => a + b, 0), says = $("A_verdict").textContent, old = DECK; $("A_deal").click();
+  check("A: Go waits for a pick; Go is one run, the other button ten more; New chains deals again", go0 && one === "5" && !go1 && n1 === 1 && n2 === 11 && won === 11 && DECK !== old, [one, n1, n2, won, says].join(" | ")); }
 /* A2 (c): the chain must reach the far town; (d): F_ST falls by a third only when most new places are chain outlets */
 tgt(PT.A2, 0, [{ m: 0.03 }, { m: 0.3 }], [{ m: 0 }]);
 tgt(PT.A2, 1, [{ m: 0.3 }], [{ m: 0 }, { m: 0.03 }, { m: 0.1 }]);
@@ -107,7 +107,7 @@ tgt(PT.C, 0, [{ v: 0.9, eagle: 8 }, { v: 0.9, eagle: 4 }], [{ v: 0.1, eagle: 8 }
 /* C's diagram: the canopy arrow moves the mother's arrow the other way, and the eagles' red arrow writes the eagles */
 { const e = $("C_env"); e.value = 1; e.dispatchEvent(new Event("input")); const r = $("C_risk"); r.value = -2; r.dispatchEvent(new Event("input"));
   check("C: canopy arrow at 1 of 4 sets the mother's to " + $("C_v").value + " of 4; eagles' arrow at -2 sets eagles to " + $("C_eagle").value, $("C_v").value === "3" && $("C_eagle").value === "2"); }
-flow("C", { v: 0.1, eagle: 0 }, [["A", [TOP1, TOP2]], ["A2", [{ m: 0.3 }, { m: 0.3 }]],
+flow("C", { v: 0.1, eagle: 0 }, [["A", [TOP1]], ["A2", [{ m: 0.3 }, { m: 0.3 }]],
   ["B", [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0, fec: 0.01 }]],
   ["C", [{ v: 0.9, eagle: 8 }]]]);
 `;

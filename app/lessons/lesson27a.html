@@ -36,18 +36,18 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <p class="simtext">Pick the chain you think will have the most restaurants in 2020, then press Go. Go plays 1960 to 2020 twenty times from the same start.</p>
+        <p class="simtext">Pick the chain you think will have the most restaurants in 2020, then press Go. Cheaper chains are easier to franchise; whether a new franchise succeeds depends on all three traits.</p>
       </div>
       <div class="panel">
         <h3 class="plot">Ten restaurant chains in 1960 (click a chain to pick it)</h3>
         <canvas id="A_deck" width="760" height="300"></canvas>
       </div>
       <div class="panel">
-        <h3 class="plot">Share of all restaurants, by chain, 1960–2020 (first of the 20 replays)</h3>
+        <h3 class="plot">Share of all restaurants, by chain, 1960–2020</h3>
         <canvas id="A_share" width="760" height="230"></canvas>
       </div>
       <div class="panel">
-        <h3 class="plot">Replays won by each chain (most restaurants in 2020)</h3>
+        <h3 class="plot">Runs won by each chain from this same 1960 start (most restaurants in 2020)</h3>
         <canvas id="A_reps" width="760" height="170"></canvas>
       </div>
     </div>
@@ -58,8 +58,8 @@
         <p class="ttext" id="A_ttext"></p>
         <ul class="rules" id="A_rules"></ul>
         <div class="controls">
-          <div class="practice-row"><input type="checkbox" id="A_practice" /><label for="A_practice">practice run (does not count)</label></div>
-          <div class="buttons"><button id="A_go" class="accent">Go</button><button id="A_deal" class="ghost" hidden>New chains</button><button id="A_next" class="ghost" hidden>Next target</button></div>
+          <input type="checkbox" id="A_practice" hidden />
+          <div class="buttons"><button id="A_go" class="accent">Go</button><button id="A_ten" class="ghost">Run 10 times</button><button id="A_deal" class="ghost">New chains</button><button id="A_next" class="ghost" hidden>Next target</button></div>
         </div>
         <div class="verdict" id="A_verdict"></div>
       </div>
@@ -221,7 +221,7 @@ const { atLeast, atMost, within, shownRun } = Review;
 const GREY = "#b5b2aa";
 
 /* one bit per target, its first try. Score.finish is called by review.js when every stage is done. */
-const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, C1: 7 };
+const BIT = { A1: 0, A3: 1, A4: 2, B1: 3, B2: 4, B3: 5, C1: 6 };
 
 /* =====================================================================
    A (a, b) — pick the winner (JM, 2026-12-10: "an array of businesses with
@@ -229,31 +229,33 @@ const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, C1: 7 };
    tradeoff distribution) & the students need to pick the winner"). Ten
    chains, three restaurants each in 1960. A chain's cheapness, food and
    speed are shares of one whole (a Dirichlet(2, 2, 2) draw: more of one is
-   less of the others); diners like it as the square root of their product,
-   so the best all-rounder beats a chain that is the best at one thing.
-   Spending grows 5% a year and goes to restaurants by how much they are
-   liked; a chain opens what its share of it buys, closes 8% a year, and
-   loses half its restaurants with chance 3% a year. All of it is drawn, so
-   the same ten chains can end differently: a Go plays 20 replays.
-   Ten chains are dealt only if the best all-rounder and the second are
-   neither the best at any one thing, and 40 scratch replays put the first
-   on top in 40% or more, the second 15% or more, the first 15 points
-   ahead. Measured (overhaul doc): the first wins the most of 20 replays
-   .98, both win at least one .98, the best food the most 0. A new ten
-   after every run.
+   less of the others). Ease of franchise (JM) = the square root of
+   cheapness: the sites going each year (8, growing 5%) are tried by chains
+   in proportion to restaurants x ease. A new franchise succeeds with
+   chance sqrt(27 x cheap x food x fast), at most 1: all three matter. 8% of
+   restaurants close a year, and with chance 3% a chain loses half. All of it is
+   drawn, so one start can end differently.
+   One pick is asked for, and any pick counts; ten runs at once and new
+   chains are there for the asking (JM: "the option to do it 10 times, but
+   only force them to choose once"). Ten chains are dealt only if the
+   likeliest winner is the best at no one thing and wins 40-80% of 40
+   scratch runs, and the best food 5% or fewer. Measured (600 deals): about
+   half pass; 5 different winners in 40 runs; the winner's share about
+   half.
    ===================================================================== */
-const CH = { N: 10, START: 3, Y: 60, CLOSE: 0.08, GR: 0.05, SHOCK: 0.03, REPS: 20 };
-const TRAIT = ["cheaper", "better food", "faster"];
+const CH = { N: 10, START: 3, Y: 60, CLOSE: 0.08, GR: 0.05, SHOCK: 0.03, SITES: 8, EASE: Math.sqrt(0.8) };
+const TRAIT = ["cheaper", "better food", "faster", "ease of franchise"];
+const ease = a => Math.sqrt(a[0]), success = a => Math.min(1, Math.sqrt(27 * a[0] * a[1] * a[2]));
 function pois(m, r) { if (m > 30) return Math.max(0, Math.round(m + Math.sqrt(m) * gaussR(r))); const L = Math.exp(-m); let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return k - 1; }
 function dirich(r) { const g = [0, 0, 0].map(() => -Math.log(1 - r()) - Math.log(1 - r())), t = g[0] + g[1] + g[2]; return g.map(x => x / t); }
 /* one history: each chain's share of all restaurants, year by year, and who ended on top */
 function chWorld(D, rng) {
-  const ap = D.map(a => Math.sqrt(27 * a[0] * a[1] * a[2])), n = D.map(() => CH.START), hist = D.map(() => []);
+  const e = D.map(ease), ok = D.map(success), n = D.map(() => CH.START), hist = D.map(() => []);
   for (let y = 0; y <= CH.Y; y++) {
-    const tot = n.reduce((a, b) => a + b, 0), W = n.reduce((s, x, i) => s + x * ap[i], 0); n.forEach((x, i) => hist[i].push(tot ? x / tot : 0));
+    const tot = n.reduce((a, b) => a + b, 0), W = n.reduce((s, x, i) => s + x * e[i], 0); n.forEach((x, i) => hist[i].push(tot ? x / tot : 0));
     if (y === CH.Y || !W) continue;
-    const open = 2 * CH.START * Math.exp(CH.GR * y);
-    for (let i = 0; i < CH.N; i++) { if (!n[i]) continue; n[i] += pois(open * n[i] * ap[i] / W, rng) - binom(n[i], CH.CLOSE, rng); if (rng() < CH.SHOCK) n[i] = Math.round(n[i] * 0.5); }
+    const sites = CH.SITES * Math.exp(CH.GR * y);
+    for (let i = 0; i < CH.N; i++) { if (!n[i]) continue; n[i] += pois(sites * n[i] * e[i] / W * ok[i], rng) - binom(n[i], CH.CLOSE, rng); if (rng() < CH.SHOCK) n[i] = Math.round(n[i] * 0.5); }
   }
   return { hist, top: n.indexOf(Math.max(...n)) };
 }
@@ -263,50 +265,53 @@ let DECK = null, dealt = 0;
 function dealDeck() {
   PICKS.clear(); const base = pageSeed("l27aDeck", 1, 999999);
   for (let k = 0; ; k++) {
-    const sd = base + 7919 * ++dealt, rc = mulberry32(sd), D = Array.from({ length: CH.N }, () => dirich(rc)), P = D.map(a => a[0] * a[1] * a[2]);
+    const sd = base + 7919 * ++dealt, rc = mulberry32(sd), D = Array.from({ length: CH.N }, () => dirich(rc)), P = D.map(a => ease(a) * success(a));
     const order = P.map((_, i) => i).sort((a, b) => P[b] - P[a]), best = [0, 1, 2].map(t => D.reduce((b, a, i) => a[t] > D[b][t] ? i : b, 0));
     if (k < 2000) {
-      if (best.includes(order[0]) || best.includes(order[1]) || P[order[0]] < 1.15 * P[order[1]]) continue;
-      const w = chWins(D, sd + 1, 40).wins.map(x => x / 40); if (w[order[0]] < 0.4 || w[order[1]] < 0.15 || w[order[0]] - w[order[1]] < 0.15) continue;
+      if (best.includes(order[0])) continue;
+      const w = chWins(D, sd + 1, 40).wins.map(x => x / 40); if (w[order[0]] < 0.4 || w[order[0]] > 0.8 || w[best[1]] > 0.05) continue;
     }
-    DECK = { D, order, best, played: false }; return;
+    DECK = { D, order, best, wins: new Array(CH.N).fill(0), runs: 0 }; return;
   }
 }
 dealDeck();
-const chName = i => String.fromCharCode(65 + i), chNeed = S => !S.done && S.round === 1 ? 2 : 1;
-function chRun(set, seed) { const { wins, first } = chWins(DECK.D, seed, CH.REPS); return { deck: DECK, picks: [...PICKS], wins, w: first }; }
+const chName = i => String.fromCharCode(65 + i), nth = k => k + (k % 10 === 1 && k !== 11 ? "st" : k % 10 === 2 && k !== 12 ? "nd" : k % 10 === 3 && k !== 13 ? "rd" : "th");
+let chTimes = 1;   /* how many runs the next Go plays: 1, or 10 from the second button */
+function chRun(set, seed) {
+  const { wins, first } = chWins(DECK.D, seed, chTimes), picks = [...PICKS], p = picks[0], end = first.hist.map(h => h[CH.Y]);
+  return { deck: DECK, picks, wins, w: first, end, times: chTimes, place: p == null ? null : 1 + end.filter(v => v > end[p]).length };
+}
+function chPlay(times) { const S = Review.parts.A; if (PICKS.size !== 1) return; chTimes = times; Review.goPart(S); chTimes = 1; }
 const PA = {
-  stage: "A", ms: 2200, bits: ["A1", "A2"],
+  stage: "A", ms: 2200, bits: ["A1"],
   rounds: [
-    { text: "(a) Pick the chain that becomes the most common", rules: [
-      { txt: "your chain wins more of the 20 replays than any other", ok: s => s.picks.length === 1 && s.wins[s.picks[0]] === Math.max(...s.wins), val: s => s.picks.length ? "won " + s.picks.map(i => s.wins[i]).join(" and ") : "none picked" }],
-      pic: (ctx, K) => { K.bars(ctx, [0.15, 0.3, 0.85, 0.1, 0.2, 0.08]); K.box(ctx, 0.345, 0.488, 0, 0.95); } },
-    { text: "(b) Same start: pick two chains that could each win", rules: [
-      { txt: "each of your two chains wins at least 1 of the 20 replays", ok: s => s.picks.length === 2 && s.picks.every(i => s.wins[i] > 0), val: s => s.picks.length ? "won " + s.picks.map(i => s.wins[i]).join(" and ") : "none picked" }],
-      pic: (ctx, K) => { K.bars(ctx, [0.02, 0.4, 0.8, 0.1, 0.2, 0.02]); K.box(ctx, 0.18, 0.32, 0, 0.95); K.box(ctx, 0.345, 0.488, 0, 0.95); } }],
-  freeText: "Both targets hit.",
+    { text: "Pick the chain you think will be the most common", rules: [
+      { txt: "one chain picked, and run to 2020", ok: s => s.picks.length === 1, val: s => s.picks.length ? "finished " + nth(s.place) + " of 10" : "none picked" }],
+      pic: (ctx, K) => { [[0.5, 0.82, HOT], [0.3, 0.12, GREY], [0.45, 0.28, GREY], [0.7, 0.03, GREY], [0.4, 0.06, GREY]].forEach(([a, b, c]) => K.line(ctx, u => 0.1 + (b - 0.1) * u * u * (3 - 2 * u) + 0.02 * Math.sin(14 * u + 9 * a), c, c === HOT ? 2.6 : 1.4)); K.box(ctx, 0.93, 1, 0.68, 0.96); } }],
+  freeText: "Target hit.",
   simulate: (set, seed) => chRun(set, seed), paint: () => A_paint(),
-  afterRun: () => { DECK.played = true; },
-  onRound: S => { if (S.done) return; if (DECK.played) dealDeck(); PICKS.clear(); },
-  onSync: S => { const go = $("A_go"); if (DECK.played || PICKS.size !== chNeed(S)) go.disabled = true; $("A_deal").hidden = !DECK.played || S.waiting || !!S.run; },
+  afterRun: q => { q.wins.forEach((v, i) => { q.deck.wins[i] += v; }); q.deck.runs += q.times; if (!q.picks.length) return;
+    const p = q.picks[0]; $("A_verdict").innerHTML = "Chain " + chName(p) + (q.times > 1 ? " won " + q.wins[p] + " of " + q.times + " runs." : " finished " + nth(q.place) + " of 10, with " + pc(q.end[p]) + " of all restaurants."); },
+  onSync: S => { const off = !!S.run || PICKS.size !== 1; $("A_go").disabled = off; $("A_go").textContent = "Go"; $("A_ten").disabled = off; $("A_deal").disabled = !!S.run; },
 };
 const DECKROW = { y: 34, h: 26 };
 function pickChain(e) {
-  const S = Review.parts.A; if (S.run || S.waiting || DECK.played) return;
+  const S = Review.parts.A; if (S.run) return;
   const i = Math.floor((Review.U.framePt($("A_deck"), e, 760).y - DECKROW.y) / DECKROW.h); if (i < 0 || i >= CH.N) return;
-  if (PICKS.has(i)) PICKS.delete(i); else { while (PICKS.size >= chNeed(S)) PICKS.delete(PICKS.values().next().value); PICKS.add(i); }
+  const was = PICKS.has(i); PICKS.clear(); if (!was) PICKS.add(i);
   $("A_verdict").innerHTML = ""; Review.syncPart(S); A_paint();
 }
 function A_paint() {
   const S = Review.parts.A, q0 = S && shownRun(S), q = q0 && q0.deck === DECK ? q0 : null, sh = q ? q.shown : 0, done = q && sh >= 1;
-  const top = done ? q.wins.indexOf(Math.max(...q.wins)) : -1;
-  { const { ctx } = frameCanvas("A_deck", 760, 300), X = [110, 295, 480], w = 150;
+  const top = done ? q.w.top : -1, tally = DECK.wins, lead = Math.max(...tally);
+  { const { ctx } = frameCanvas("A_deck", 760, 300), X = [100, 250, 400, 550], w = 125;
     TRAIT.forEach((t, k) => cardText(ctx, t, X[k], 16, { size: 13, bold: true }));
+    if (done) cardText(ctx, "2020", 748, 16, { size: 13, bold: true, align: "right" });
     DECK.D.forEach((a, i) => { const y = DECKROW.y + (i + 0.5) * DECKROW.h, on = PICKS.has(i);
       if (on) { ctx.fillStyle = "rgba(47,107,143,0.14)"; ctx.fillRect(4, y - DECKROW.h / 2, 752, DECKROW.h); }
       dot(ctx, 22, y, 6, on ? BLUE : "#fff", on ? BLUE : MUTED, 1.4); cardText(ctx, "chain " + chName(i), 36, y, { size: 13, bold: on });
-      a.forEach((v, k) => { ctx.fillStyle = "#efeee8"; ctx.fillRect(X[k], y - 7, w, 14); ctx.fillStyle = on ? BLUE : "#8a8782"; ctx.fillRect(X[k], y - 7, Math.min(1, v / 0.8) * w, 14); });
-      if (done) cardText(ctx, "won " + q.wins[i], 748, y, { size: 12.5, align: "right", col: i === top ? HOT : MUTED, bold: i === top }); });
+      [...a, ease(a) / CH.EASE * 0.8].forEach((v, k) => { ctx.fillStyle = "#efeee8"; ctx.fillRect(X[k], y - 7, w, 14); ctx.fillStyle = k === 3 ? ORANGE : on ? BLUE : "#8a8782"; ctx.fillRect(X[k], y - 7, Math.min(1, v / 0.8) * w, 14); });
+      if (done) cardText(ctx, pc(q.end[i]), 748, y, { size: 12.5, align: "right", col: i === top ? HOT : MUTED, bold: i === top }); });
     ctx.restore(); }
   { const { ctx } = frameCanvas("A_share", 760, 230), ym = q ? Math.max(0.3, Math.ceil(Math.max(...q.w.hist.map(h => Math.max(...h))) * 10) / 10) : 1, F = frame(70, 14, 560, 170, 0, CH.Y, 0, ym);
     axes(ctx, F, ticks(0, CH.Y, 6, v => String(1960 + Math.round(v))), ticks(0, ym, ym > 0.5 ? 5 : 3, pc), "year", "share of all restaurants");
@@ -316,11 +321,11 @@ function A_paint() {
       for (const t of tags) cardText(ctx, "chain " + chName(t.i) + (done && t.i === q.w.top ? (q.picks.includes(t.i) ? " (yours)" : "") : " (yours)"), F.x0 + F.w + 8, Math.min(t.y, F.y0 + F.h), { size: 12, col: colOf(t.i), bold: true });
     } else cardText(ctx, "pick a chain, then Go", F.x(30), F.y(ym / 2), { size: 13, col: MUTED, align: "center" });
     ctx.restore(); }
-  { const { ctx } = frameCanvas("A_reps", 760, 170), F = frame(70, 12, 600, 110, -0.5, CH.N - 0.5, 0, CH.REPS);
-    axes(ctx, F, [], ticks(0, CH.REPS, 4, v => String(Math.round(v))), null, "replays won");
-    for (let i = 0; i < CH.N; i++) { const x = F.x(i), mine = q && q.picks.includes(i); cardText(ctx, chName(i), x, F.y0 + F.h + 14, { size: 12.5, align: "center", bold: !!mine, col: mine ? BLUE : INK });
-      if (done && q.wins[i]) { ctx.fillStyle = i === top ? HOT : mine ? BLUE : "#8a8782"; ctx.globalAlpha = 0.85; ctx.fillRect(x - 20, F.y(q.wins[i]), 40, F.y(0) - F.y(q.wins[i])); ctx.globalAlpha = 1; cardText(ctx, String(q.wins[i]), x, F.y(q.wins[i]) - 9, { size: 12, bold: true, align: "center" }); } }
-    cardText(ctx, "chain (blue: yours)", F.x0 + F.w / 2, F.y0 + F.h + 36, { size: 11, col: MUTED, align: "center" });
+  { const { ctx } = frameCanvas("A_reps", 760, 170), ym = Math.max(10, 10 * Math.ceil(lead / 10)), F = frame(70, 12, 600, 110, -0.5, CH.N - 0.5, 0, ym);
+    axes(ctx, F, [], ticks(0, ym, 2, v => String(Math.round(v))), null, "runs won");
+    for (let i = 0; i < CH.N; i++) { const x = F.x(i), on = PICKS.has(i); cardText(ctx, chName(i), x, F.y0 + F.h + 14, { size: 12.5, align: "center", bold: on, col: on ? BLUE : INK });
+      if (tally[i]) { ctx.fillStyle = tally[i] === lead ? HOT : on ? BLUE : "#8a8782"; ctx.globalAlpha = 0.85; ctx.fillRect(x - 20, F.y(tally[i]), 40, F.y(0) - F.y(tally[i])); ctx.globalAlpha = 1; cardText(ctx, String(tally[i]), x, F.y(tally[i]) - 9, { size: 12, bold: true, align: "center" }); } }
+    cardText(ctx, "chain (" + DECK.runs + (DECK.runs === 1 ? " run" : " runs") + " so far)", F.x0 + F.w / 2, F.y0 + F.h + 36, { size: 11, col: MUTED, align: "center" });
     ctx.restore(); }
 }
 
@@ -581,9 +586,9 @@ function C_paint() {
 
 /* ====== the exam's parts; each part's key opens when its own target is hit ====== */
 const QA = [
-  { id: "Aa", part: "(a)", opens: ["A", 0], text: "“Since the point of a restaurant is to make food, the most widespread restaurant must be the one with the best food, right?”",
+  { id: "Aa", part: "(a)", lock: "Pick a chain and press Go", opens: ["A", 0], text: "“Since the point of a restaurant is to make food, the most widespread restaurant must be the one with the best food, right?”",
     key: "No. Successful at spreading ≠ best at any particular trait. Selection acts on what helps a thing replicate, not on what we’d judge as “best”." },
-  { id: "Ab", part: "(b)", opens: ["A", 1], text: "“Because it’s everywhere, it was always destined to be the best--no other restaurant in the 1960’s ever stood a chance or otherwise we wouldn’t have so many of them now, right?”",
+  { id: "Ab", part: "(b)", lock: "Pick a chain and press Go", opens: ["A", 0], text: "“Because it’s everywhere, it was always destined to be the best--no other restaurant in the 1960’s ever stood a chance or otherwise we wouldn’t have so many of them now, right?”",
     key: "No. Drift / contingency matters --- random closures, lawsuits, partnerships, who got which corner in 1962. The same dominant chain is not guaranteed." },
   { id: "Ac", part: "(c)", opens: ["A2", 0], text: "“I wonder--when these arch restaurants arrive in a town in a new far-away country that doesn’t have any burgers or fries, even if the menu adjusts somewhat, what happens to the local diversity of food available <i>in that specific town</i> right after the new place opens?”",
     key: "Increases. The town now has its previous options plus burgers." },
@@ -606,12 +611,13 @@ Review.page({ moduleId: "lesson27a", bits: BIT, record: (name, ok) => Score.reco
   stages: { A: { parts: ["A", "A2"], qs: QA }, B: { parts: ["B"], qs: QB }, C: { parts: ["C"], qs: QC } }, paintAll });
 mountSloth();
 $("A_deck").style.cursor = "pointer"; $("A_deck").addEventListener("click", pickChain);
-$("A_deal").addEventListener("click", () => { const S = Review.parts.A; if (S.run || S.waiting) return; dealDeck(); S.last = null; $("A_verdict").innerHTML = ""; Review.syncPart(S); A_paint(); });
+$("A_ten").addEventListener("click", () => chPlay(10));
+$("A_deal").addEventListener("click", () => { const S = Review.parts.A; if (S.run) return; dealDeck(); S.last = null; $("A_verdict").innerHTML = ""; Review.syncPart(S); A_paint(); });
 
 Score.init({
   moduleId: "lesson27a",
-  version: 5,      /* 1: draft 1, 2026-12-09. 2: no questions to answer. 3: draft 3 (JM's notes): one target per exam part (A 4, B 3, C 1, D 2), new chains model for (a, b); the sloth's sliders became a path diagram (same bit, same rule). 4: no extra credit (JM). 5: (a, b) pick the winner, no sliders (JM) */
-  scaffold: 8,
+  version: 6,      /* 1: draft 1, 2026-12-09. 2: no questions to answer. 3: draft 3 (JM's notes): one target per exam part (A 4, B 3, C 1, D 2), new chains model for (a, b); the sloth's sliders became a path diagram (same bit, same rule). 4: no extra credit (JM). 5: (a, b) pick the winner, no sliders (JM). 6: (a, b) one pick, asked for once (JM) */
+  scaffold: 7,
   mountNamePrompt: "#score-name",
   mountFinalCode:  "#score-final",
   onReady: (pass) => Review.ready(pass),

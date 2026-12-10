@@ -252,7 +252,7 @@
   function buildQuestions(K, list) {
     const host = $(K + "_qs"); if (!host) return;
     host.innerHTML = list.map(q => '<div class="q" id="q_' + q.id + '"><div class="qtext"><b>' + q.part + "</b> " + q.text + "</div>" +
-      (q.opens && q.key ? '<div class="qlock">Hit target ' + q.part + " to see the key.</div>" : "") + (q.key ? '<div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div>" : "") + "</div>").join("");
+      (q.opens && q.key ? '<div class="qlock">' + (q.lock || "Hit target " + q.part) + " to see the key.</div>" : "") + (q.key ? '<div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div>" : "") + "</div>").join("");
     for (const q of list) { const Q = { ...q, K, open: false, el: $("q_" + q.id) }; P.qs[q.id] = Q; setQOpen(Q, false); }
   }
   function paintQRun(Q) { if (!Q.run) return; const el = Q.el.querySelector(".qrun"); if (el) el.innerHTML = Q.run() || ""; }
@@ -290,7 +290,7 @@
   /* ---- the bar of tabs: the four pages. A tick on a tab this browser has finished (any name). ---- */
   /* id, name, and the page's Score version: saved progress is kept per version, as Score keeps its bits, so a version change
      starts both again together (check_lesson27_numbers.js holds the two versions equal) */
-  const TABS = [["lesson27a", "1 · Evolutionary Forces", 5], ["lesson27b", "2 · Trees and ancestry", 4], ["lesson27c", "3 · Development and plasticity", 4], ["lesson27d", "4 · Levels of selection", 3]];
+  const TABS = [["lesson27a", "1 · Evolutionary Forces", 6], ["lesson27b", "2 · Trees and ancestry", 4], ["lesson27c", "3 · Development and plasticity", 4], ["lesson27d", "4 · Levels of selection", 3]];
   const progressKey = id => "bio202-review:" + id + ":v" + TABS.find(t => t[0] === id)[2] + ":";
   function tabs(current) {
     const host = $("tabs"); if (!host) return;
