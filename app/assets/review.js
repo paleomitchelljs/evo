@@ -209,7 +209,7 @@
     const pips = $(id + "_pips");
     if (pips) pips.innerHTML = free || typeof global.Pips === "undefined" ? "" : global.Pips.html(S.cfg.rounds.length, i => S.results[i], S.round, busy);
     /* the target's picture (lessons 23 and 26): an example of a hit, unlabeled, a red box on what has to match */
-    const tp = $(id + "_tpic"); if (tp) { const pic = free ? null : r.pic; tp.hidden = !pic; if (pic) { const { ctx } = frameCanvas(tp, SK.W, SK.H); sketch.axes(ctx); pic(ctx, sketch); ctx.restore(); } }
+    const tp = $(id + "_tpic"); if (tp) { const pic = free ? null : r.pic; tp.hidden = !pic; if (pic) { const { ctx } = frameCanvas(tp, SK.W, SK.H); if (!r.picBare) sketch.axes(ctx); pic(ctx, sketch); ctx.restore(); } }
     $(id + "_ttext").innerHTML = free ? S.cfg.freeText : r.text;
     const q = S.last && S.last.target === r ? S.last : null, j = q && q.j;
     $(id + "_rules").innerHTML = free ? "" : r.rules.map((u, k) => '<li><span class="' + (j ? (j.each[k] ? "ok" : "off") : "") + '">' + (j ? (j.each[k] ? "✓" : "✗") : "·") + "</span> " + u.txt +

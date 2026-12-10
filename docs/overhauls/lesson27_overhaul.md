@@ -3,7 +3,7 @@
 **Files** · `app/lessons/lesson27a.html` (the forces) · `lesson27b.html` (trees and ancestry) · `lesson27c.html` (development and
 plasticity) · `lesson27d.html` (levels of selection) · shared `app/assets/review.js` + `review.css`
 **Checks** · `node scripts/check_lesson27_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
-**Status** · draft 3: 27a rebuilt to JM's notes and pushed for his look; b-d still draft 2 (they get the circles on every card already); checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
+**Status** · draft 3 on all four tabs, built to `lesson27_goals.md` (JM, 2026-12-09: "go ahead upgrading ... all parts of all tabs"); checks green; for JM's review; checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
 **Last touched** · 2026-12-09
 **Sources** · `docs/exams/2025/exam04/exam04_key.tex` (fall 2025 final) and `docs/exams/2025.5/exam04/exam04_key.tex` (spring
 2026 final). Question text verbatim; key answers verbatim (red, as the key prints them).
@@ -129,9 +129,70 @@ network's settings, 27c.4), 8 and 13 (parent-offspring slope, the Price equation
 | 5 | — | check_lesson27_numbers.js | done |
 | 6 | — | JM reviews; rulings on the open points below | open points 1-3 closed by the ruling; 4-7 open |
 | 9 | 27a | draft 3 to JM's notes (one target per part, pictures, titles, no hovers, the chains model) | done; JM to look |
-| 10 | 27b-d | draft 3 to the same pattern | after JM's look at 27a |
+| 10 | 27b-d | draft 3 to the same pattern (goals in `lesson27_goals.md`) | done; JM to review |
 | 8 | 27a-d | click answers removed; the key opens on the targets; question bits dropped | done |
 | 7 | 27a-d | the ruling applied: target text conceptual; alligators the pattern; wren formula off screen | done |
+
+## Draft 3, all tabs: one target per exam part (2026-12-09)
+
+JM, going to sleep: "Please go ahead upgrading the text & interactives across all parts of all tabs consistent with a
+written set of goals as I described above saved as a file". The goals are `lesson27_goals.md`.
+
+    27a  A (a) most common chain not the best food   (b) same 1960 start, different winners   [chains]
+           (c) more kinds of food when the chain arrives   (d) F_ST falls                    [towns]
+         B (a) high protein change   (b) ... high survival difference   (c) ... no survival difference
+         C (b) greener over the generations      D Price: all change from cov   Forces: rises with no selection
+    27b  A (a) the best estimate of ancestor 1 (as good as all eight species)
+         B (b-d) gene X / Y / Z's tree from duplications      C (a) every animal's colouring, fewest changes
+    27c  A (a) coastal larger in the same fresh water   (b) same coastal babies smaller in salt
+           (c) the populations respond differently       (d) larger in fresh, smaller in salt
+         B (a) parent's day predicts little of offspring's   (b) working and broken pathways: equal fitness
+           (c) few metamorphose in the pond, most with iodine   (d) iodine still works with nothing selecting against it
+         C (a) pick the two closest relatives   (b) pick the two most similar limbs   (c+d) the ancestor, fewest changes
+         D (a) Fr predicts Sig better in dogs   (b) dogs bred for P/O alone: Olf changes too
+           (c) a guard breed: P/O up, Olf unchanged   (d) two breeds, different tasks, both strongly integrated
+    27d  A (a) the extra-pair male gains the most   (b) helping fades when mothers mate outside the pair
+           (c) extra-pair mating pays only with a poor mate   (d) helping fades when helpers add little
+         B (a) Clade I smaller leaves than the root   (b) Clade II larger   (c) average leaf rising   (d) leaf and seed line up
+
+Codes: 27a v3 (10 bits), 27b v3 (5), 27c v4 (15), 27d v3 (8).
+
+### Measured, draft 3 (27b-d; also in each page's header comments)
+
+- 27b ancestor: picks scored against all eight species on the same 200 histories (typical miss no more than .05 cm
+  above theirs). All eight, or one species per lineage, hit 3 of 3; the horseshoe crab alone, spiders alone, all but the
+  horseshoe crab miss.
+- 27b mammal colour: fewest changes over either ancestor = 1 (a bright ancestor, one loss on the mammal stem).
+- 27c alligators: every target read off the settings (no chance in the verdict); the start (both 55 µm, no change in
+  salt) misses all four.
+- 27c salamanders: fitness of salamanders with a working pathway over a broken one, last 100 generations: every year
+  wet .98-1.00 at every breaking rate; 97% wet .98-1.41; 90% wet 1.0-3.6; half wet 7-20. Bar .97-1.03 (at least 20
+  generations with broken pathways to measure).
+- 27c island I: (a) and (b) are picks (gar + zebrafish; gar + mouse); (c+d) 1 change from a driving ancestor.
+- 27c dogs: Fr-Sig correlation .3 at a common share of .4, .7 at .9 (bars <= .5 wolves, >= .6 dogs). Two breeds (P/O,
+  Te), five generations, half kept: from dogs both .59-.69, from wolves .23-.32 (bar .5).
+- 27d whose chicks: the female's chicks stay 3; the social mate loses what extra-pair males gain (3 x share).
+- 27d mate quality: chick survival .5 + k(father's quality - .5); poor mate .2, good .9, extra-pair males .9; 1,000
+  females a point. Gain from 0 to 80% extra-pair: poor mate 1.68k, good mate 0 (sd about .04). Bars: poor +.3, good
+  within .15: k .4 hits, k .1 and 0 miss.
+- 27d helping: at 40% extra-pair, helpers adding 0-2 chicks: helping ends .00-.06 (bar .15); adding 3: .01-.34. With
+  helpers adding 3: 60% extra-pair .00-.16, 80% .00-.12. (b) opens at 0% extra-pair, (d) at 4 chicks a helper.
+- 27d leaf/seed: Clade I's leaf area vs. the root, averaged over the clades that have one: larger leaves alone -1.6 to
+  -2.2 cm² (90-110 clades), both traits -.5 to -1.5, leaves 0: +-3 over only 11-21 clades. Clade II: +7.7 (leaves alone),
+  +4.0-5.3 (both), -.7-+.4 (leaves 0). Bars: Clade I <= -1 cm² over 40+ clades; Clade II +2; average +2; r .09.
+
+### For JM's review (draft 3)
+
+1. **Targets state the answer** (goal 4), e.g. "(d) F_ST between towns falls". If a part should leave the direction
+   unsaid, the card text is one line to change.
+2. **Parts whose target is a pick or a single click** (27b (b-d), 27c island (a, b)): the knower clicks it at once;
+   the learner tries and sees. These have no simulation behind them beyond the tree.
+3. **27c salamander (d)** ("& why?") is a target on its own: iodine still works with no dry years. It shares settings
+   with (c); the point is the "no dry years" rule line.
+4. **27d (c) mate quality** is a new model (not in draft 1): extra-pair males are the best around (quality .9), so a
+   well-mated female gains nothing. The key's "social mate genetic quality" is the variable the plot separates.
+5. **27d (a)** is bookkeeping, not a simulation of evolution: the bars show who gains and loses chicks.
+6. **27a extra credit** still shows no key (the keys print none).
 
 ## Measured, 27a draft 3 (also in the page's header comments)
 
@@ -176,3 +237,20 @@ network's settings, 27c.4), 8 and 13 (parent-offspring slope, the Price equation
 - Edit the key's answers to match a simulation: disagreements go in "Open for JM".
 - Gate the stages in sequence (an exam is not a sequence; lesson 18's ruling).
 - Merge the tabs into one page: one code per topic is the brief.
+
+## 2026-12-10 — sloth sliders → path diagram (JM)
+
+JM: "edit the sloth sliders to be a DAG with a sloth's algae having an incoming arrow from mother & an inversely scaled
+arrow for environment, so increasing one arrow decreases the other. Then sloth's color is controlled by algae + other
+factors then sloth's predation risk is color + other factors."
+
+- Diagram (paths.js, lesson 23's colours): mother's algae → baby's algae (blue, `C_v`) and canopy → baby's algae
+  (blue, hidden `C_env` = 4 − `C_v`, so they move together, one up and the other down); baby's algae → colour and other factors →
+  colour (grey, fixed); colour → predation risk (red, hidden `C_risk` = −`C_eagle`) and other factors → risk (grey).
+  review.js's own range inputs stay, hidden; the diagram writes through them.
+- Mother's share now .1/.3/.5/.7/.9 (was 0/.25/.5/.75/.9), so neither linked arrow is ever zero; start .1.
+- Model: colour is now separate from algae: colour = algae + sd .03 noise, not passed on. The algae keep their .04
+  transmission noise, passed on with the algae. A first try that moved all the noise into colour left almost no heritable
+  variation (sd ≈ .03 at v .9) and (b) failed 0/3.
+- Bars unchanged, rechecked: v .9 with eagles 4 or 8 hits 3/3. Misses: v .1 with eagles 8, v .5 with eagles 8, v .9 with
+  no eagles. New check: the canopy and eagle arrows write the linked controls.
