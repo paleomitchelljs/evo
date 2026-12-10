@@ -274,3 +274,15 @@ Done, all items. Not looked at in a browser (headless screenshots are blocked); 
   as all eight (typical miss .92 and .93 cm). Now: mites + ticks 1.28-1.32, horseshoe crab + mites 1.12-1.18, four .77-.79,
   all eight .61-.66.
 - Progress is saved per version (TABS in review.js holds each page's); the check holds it equal to the page's Score version.
+
+## 2026-12-10 — alligator sliders → path diagram (JM)
+
+JM: "a diagram showing two alleles each which control the response of the phenotype to the presence of salt, so that students are
+actually modeling plasticity and seeing it in action".
+
+Plan: two alleles, coastal and inland. Each has an arrow to its population's vein size (size in fresh water) and one landing on the
+salt -> vein size arrow (the response). That salt arrow is drawn as thick as its allele makes it, red where salt shrinks the vein,
+dashed where the allele gives no response: the plasticity. Go plays the babies' weeks in the tanks. Settings, targets, bits, version unchanged.
+The diagram's CSS moves from 27a into review.css (second caller).
+
+Done. Checks pass (27a and 27c bars, structure, layout); not looked at in a browser.

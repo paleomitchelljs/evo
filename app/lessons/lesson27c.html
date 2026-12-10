@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../assets/score.css">
 <link rel="stylesheet" href="../assets/hover.css">
 <link rel="stylesheet" href="../assets/review.css">
+<link rel="stylesheet" href="../assets/paths.css">
 </head>
 <body>
 <header>
@@ -38,7 +39,7 @@
   <div class="stage-body grid">
     <div class="col">
       <div class="panel">
-        <p class="simtext">Set each population’s vein size in fresh water and how much it changes in salty water. Go raises 50 babies from each population in each tank.</p>
+        <p class="simtext">Each allele sets a vein size in fresh water and how salt changes it. Click a glowing arrow, then drag it up or down (or use − and +). Go raises 50 babies with each allele in each tank for four weeks.</p>
       </div>
       <div class="panel">
         <h3 class="plot">Central vein size of babies raised in fresh, brackish and salty water</h3>
@@ -53,7 +54,9 @@
         <p class="ttext" id="A_ttext"></p>
         <ul class="rules" id="A_rules"></ul>
         <div class="controls">
-          <div id="A_ctl"></div>
+          <div id="A_ctl" hidden></div>
+          <div hidden><input type="range" id="A_coastS" min="-16" max="4" step="1" value="0"><input type="range" id="A_inlandS" min="-16" max="4" step="1" value="0"></div>
+          <div class="pathwrap"><div id="A_paths"></div></div>
           <div class="practice-row"><input type="checkbox" id="A_practice" /><label for="A_practice">practice run (does not count)</label></div>
           <div class="buttons"><button id="A_go" class="accent">Go</button><button id="A_next" class="ghost" hidden>Next target</button></div>
         </div>
@@ -257,6 +260,7 @@
 <script src="../assets/score.js"></script>
 <script src="../assets/hover.js"></script>
 <script src="../assets/review.js"></script>
+<script src="../assets/paths.js"></script>
 <script>
 /* =====================================================================
    LESSON 27c — final review, tab 3: development and plasticity. DRAFT 3,
@@ -280,14 +284,18 @@ const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, B4: 7, C1: 8, C2:
    (the change is acquired), (c) the two populations respond differently
    (the capacity to respond is inherited), (d) the exam's crossing pattern
    (a regulatory difference has evolved). The start (both 55, no change)
-   misses all four.
+   misses all four. The controls are a path diagram (JM, 2026-12-10): each
+   population's allele sets its vein size in fresh water and, by an arrow
+   landing on salt -> vein size, the response to salt. Over the four weeks
+   a Go plays, every baby goes from its fresh-water size to its tank's
+   (the change eases in); the dots are the same babies throughout.
    ===================================================================== */
 const AL = { SALT: [0, 0.5, 1], N: 50, SD: 5 };
 const felt = x => x * x, rule = (set, pop, x) => set[pop + "B"] + set[pop + "R"] * felt(x);
 function alRun(set, seed) {
-  const rng = mulberry32(seed), med = {};
-  for (const pop of ["coast", "inland"]) med[pop] = AL.SALT.map(x => { const a = []; for (let i = 0; i < AL.N; i++) a.push(rule(set, pop, x) + AL.SD * gaussR(rng)); return median(a); });
-  return { med, fresh: rule(set, "coast", 0) - rule(set, "inland", 0), salty: rule(set, "coast", 1) - rule(set, "inland", 1),
+  const rng = mulberry32(seed), med = {}, own = {};
+  for (const pop of ["coast", "inland"]) { own[pop] = AL.SALT.map(() => Array.from({ length: AL.N }, () => AL.SD * gaussR(rng))); med[pop] = own[pop].map((a, t) => rule(set, pop, AL.SALT[t]) + median(a)); }
+  return { med, own, fresh: rule(set, "coast", 0) - rule(set, "inland", 0), salty: rule(set, "coast", 1) - rule(set, "inland", 1),
            coastDrop: rule(set, "coast", 1) - rule(set, "coast", 0), respGap: Math.abs(set.coastR - set.inlandR) };
 }
 const BASES = Array.from({ length: 15 }, (_, i) => 50 + i), RESP = Array.from({ length: 21 }, (_, i) => -16 + i);
@@ -297,7 +305,7 @@ const um = v => v + " µm", ums = v => (v > 0 ? "+" : "") + v + " µm";
 const alPic = (cf, cs, inf, ins, box) => (ctx, K) => { const y = (a, b, u) => a + (b - a) * u * u;
   K.line(ctx, u => y(cf, cs, u), ORANGE); K.line(ctx, u => y(inf, ins, u), INK); K.box(ctx, ...box); };
 const PA = {
-  stage: "A", ms: 900, bits: ["A1", "A2", "A3", "A4"],
+  stage: "A", ms: 2600, bits: ["A1", "A2", "A3", "A4"],
   ctl: [{ key: "coastB", label: "coastal: vein size in fresh water", vals: BASES, fmt: um, start: 55 },
         { key: "coastR", label: "coastal: change in salty water", vals: RESP, fmt: ums, start: 0 },
         { key: "inlandB", label: "inland: vein size in fresh water", vals: BASES, fmt: um, start: 55 },
@@ -316,18 +324,45 @@ const PA = {
   freeText: "All four targets hit.",
   simulate: (set, seed) => alRun(set, seed), paint: () => A_paint(),
 };
+/* the diagram: its arrows write review.js's own inputs (hidden). A response runs through zero, so it has an input of its own from
+   -16 to 4 (A_coastS, A_inlandS), kept equal to the response's slider; the salt arrow reads the same one, so it thickens, turns
+   red or goes dashed as the allele's arrow onto it is set */
+let ALP = null, alSig = "";
+const POPS = ["coast", "inland"];
+function alLink() { for (const p of POPS) { const el = $("A_" + p + "R"), l = $("A_" + p + "S"); l.value = RESP[+el.value]; l.disabled = el.disabled; } }
+function mountAl() {
+  const boxes = [
+    { id: "coastA", label: "coastal allele", x: 72, y: 28, w: 120, h: 34, cls: "coast" },
+    { id: "salt", label: "salt in the water", x: 230, y: 28, w: 136, h: 34 },
+    { id: "inlandA", label: "inland allele", x: 388, y: 28, w: 120, h: 34, cls: "inland" },
+    { id: "coastV", label: "coastal vein size", x: 90, y: 232, w: 140, h: 34, kind: "outcome", cls: "coast" },
+    { id: "inlandV", label: "inland vein size", x: 370, y: 232, w: 140, h: 34, kind: "outcome", cls: "inland" }], arrows = [];
+  for (const p of POPS) arrows.push(
+    { id: p + "X", from: "salt", to: p + "V", input: "A_" + p + "S", signed: true, readonly: true, label: "salt's effect" },
+    { id: p + "B", from: p + "A", to: p + "V", input: "A_" + p + "B", label: p + (p === "coast" ? "al" : "") + " allele: vein size in fresh water", fmt: v => um(BASES[Math.round(v)]) },
+    { id: p + "R", from: p + "A", onto: p + "X", ontoAt: 0.45, input: "A_" + p + "S", signed: true, label: p + (p === "coast" ? "al" : "") + " allele: response to salt", fmt: v => ums(Math.round(v)) + " in salt" });
+  ALP = Paths.init({ mount: "#A_paths", width: 460, height: 260, boxes, arrows, valuesOnSelect: true, lockColours: true });
+  for (const p of POPS) $("A_" + p + "S").addEventListener("input", () => { const el = $("A_" + p + "R"); el.value = RESP.indexOf(+$("A_" + p + "S").value); el.dispatchEvent(new Event("input")); });
+  alLink(); ALP.sync();
+}
 function A_paint() {
   const S = Review.parts.A, q = S && shownRun(S), live = {};
   for (const c of PA.ctl) live[c.key] = c.vals[+$("A_" + c.key).value];
-  const { ctx } = frameCanvas("A_plot", 760, 290), F = frame(70, 14, 560, 220, -0.15, 1.15, 34, 68);
-  axes(ctx, F, [[0, "fresh"], [0.5, "brackish"], [1, "salty"]], ticks(35, 65, 6, v => String(Math.round(v))), "water the babies were raised in", "central vein size (µm)");
-  const col = { coast: ORANGE, inland: INK }, off = { coast: -0.03, inland: 0.03 };
-  for (const pop of ["coast", "inland"]) {
+  if (ALP) { alLink(); const sig = PA.ctl.map(c => $("A_" + c.key).value + $("A_" + c.key).disabled).join(); if (sig !== alSig) { alSig = sig; ALP.sync(); } }
+  const { ctx } = frameCanvas("A_plot", 760, 290), F = frame(70, 14, 560, 220, -0.15, 1.15, 26, 76);
+  axes(ctx, F, [[0, "fresh"], [0.5, "brackish"], [1, "salty"]], ticks(30, 70, 4, v => String(Math.round(v))), "water the babies were raised in", "central vein size (µm)");
+  const col = { coast: ORANGE, inland: INK }, off = { coast: -0.045, inland: 0.045 }, yc = v => F.y(Math.max(F.ya, Math.min(F.yb, v)));
+  for (const pop of POPS) {
     polyline(ctx, Array.from({ length: 41 }, (_, i) => { const x = i / 40; return [F.x(x), F.y(rule(live, pop, x))]; }), col[pop], 1.4, 0.45, [5, 4]);
-    if (q && q.shown >= 1) { polyline(ctx, q.med[pop].map((m, i) => [F.x(AL.SALT[i] + off[pop]), F.y(m)]), col[pop], 2.2); q.med[pop].forEach((m, i) => dot(ctx, F.x(AL.SALT[i] + off[pop]), F.y(m), 5.5, col[pop])); }
+    if (!q) continue;
+    const grown = q.shown * q.shown * (3 - 2 * q.shown), now = AL.SALT.map(x => q.set[pop + "B"] + grown * q.set[pop + "R"] * felt(x));
+    ctx.globalAlpha = 0.22; AL.SALT.forEach((x, t) => q.own[pop][t].forEach((e, i) => dot(ctx, F.x(x + off[pop] + 0.0012 * ((i * 17) % 50 - 25)), yc(now[t] + e), 2.2, col[pop]))); ctx.globalAlpha = 1;
+    const m = q.own[pop].map((a, t) => [F.x(AL.SALT[t] + off[pop]), yc(now[t] + median(a))]);
+    polyline(ctx, m, col[pop], 2.2); m.forEach(([x, y]) => dot(ctx, x, y, 5.5, col[pop], "#fff", 1.2));
   }
+  if (q) cardText(ctx, "week " + Math.round(4 * q.shown) + " of 4", F.x0 + F.w - 4, F.y0 + 8, { size: 13, bold: true, align: "right" });
   cardText(ctx, "coastal", F.x0 + F.w + 16, F.y0 + 14, { size: 12.5, col: ORANGE, bold: true }); cardText(ctx, "inland", F.x0 + F.w + 16, F.y0 + 32, { size: 12.5, col: INK, bold: true });
-  cardText(ctx, "dots: median of 50 babies", F.x0 + F.w + 16, F.y0 + 56, { size: 11, col: MUTED }); cardText(ctx, "dashes: the setting", F.x0 + F.w + 16, F.y0 + 72, { size: 11, col: MUTED });
+  cardText(ctx, "large dots: medians", F.x0 + F.w + 16, F.y0 + 56, { size: 11, col: MUTED }); cardText(ctx, "dashes: the alleles' rule", F.x0 + F.w + 16, F.y0 + 72, { size: 11, col: MUTED });
   if (!q) cardText(ctx, "press Go", F.x(0.5), F.y(50), { size: 13, col: MUTED, align: "center" });
   ctx.restore();
   $("A_read").innerHTML = q && q.shown >= 1 ? lab("median vein size, coastal: ") + q.med.coast.map((v, i) => ["fresh", "brackish", "salty"][i] + " " + v.toFixed(1)).join(", ") + " µm<br>" +
@@ -668,6 +703,7 @@ Review.page({ moduleId: "lesson27c", bits: BIT, record: (name, ok) => Score.reco
   stages: { A: { parts: ["A"], qs: QA }, B: { parts: ["B2", "B"], qs: QB }, C: { parts: ["C"], qs: QC }, D: { parts: ["D", "D2", "D3"], qs: QD } }, paintAll });
 $("C_clear").addEventListener("click", () => { if (!Review.parts.C.waiting) treeI.clear(); });
 $("C_root").addEventListener("input", () => { const S = Review.parts.C; S.last = null; Review.syncPart(S); C_paint(); });
+mountAl();
 
 Score.init({
   moduleId: "lesson27c",

@@ -138,6 +138,10 @@ tgt(PT.A, 0, [{ ...START, coastB: 60 }, FIT], [START, { ...START, inlandB: 60 }]
 tgt(PT.A, 1, [{ ...START, coastR: -10 }, FIT], [START, { ...START, inlandR: -10 }, { ...START, coastB: 50 }], 1);
 tgt(PT.A, 2, [{ ...START, coastR: -10 }, FIT], [START, { ...START, coastR: -10, inlandR: -10 }, { ...START, coastB: 60 }], 1);
 tgt(PT.A, 3, [FIT], [START, { ...START, coastB: 60 }, { coastB: 60, coastR: -2, inlandB: 55, inlandR: -2 }, { coastB: 55, coastR: -13, inlandB: 60, inlandR: -2 }], 1);
+/* A's diagram: an allele's arrow onto the salt arrow writes the response; the salt arrow it lands on turns red, and goes dashed at none */
+{ const START_IN = RESP[+$("A_inlandR").value], set = v => { const e = $("A_coastS"); e.value = v; e.dispatchEvent(new Event("input")); ALP.sync(); const x = [...document.querySelectorAll('#A_paths [data-of="coastX"]')][0]; return x ? x.getAttribute("class") : "none"; };
+  const b = set(-8), v = RESP[+$("A_coastR").value], z = set(0);
+  check("A: the allele's arrow at -8 sets the response to " + v + "; the salt arrow is '" + b + "', then '" + z + "' at 0", v === -8 && /down/.test(b) && /zero/.test(z) && RESP[+$("A_inlandR").value] === START_IN); }
 /* B2 (a): weather that differs between years drowns the parent-offspring slope; B (b) no selection on the pathway only when the pond never dries;
    (c) axolotls; (d) iodine kept with no dry years */
 tgt(PT.B2, 0, [{ wsd: 20 }, { wsd: 30 }], [{ wsd: 0 }, { wsd: 5 }]);
