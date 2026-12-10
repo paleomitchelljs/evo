@@ -51,12 +51,12 @@ const flow = (missPart, missSet, hits, mod) => {
   const bit0 = st.cfg.bits[S0.cfg.bits[0]];
   S0.round = 0; R.openRound(S0); setC(S0, missSet); if (missSet._pre) missSet._pre(S0); R.goPart(S0); R.finishNow(S0);
   const K0 = S0.cfg.stage, qid0 = st.stages[K0].qs[0], Q0 = st.qs[qid0];
-  check("flow: a scored miss on " + missPart + " records 0 and leaves stage " + K0 + "'s key shut", Score.isAnswered("scaffold", bit0) && !Score.getBit("scaffold", bit0) && !Q0.open && Q0.el.querySelector(".qkey").hidden && !$(K0 + "_qshut").hidden);
+  check("flow: a scored miss on " + missPart + " records 0 and leaves stage " + K0 + "'s key shut", Score.isAnswered("scaffold", bit0) && !Score.getBit("scaffold", bit0) && !Q0.open && (!Q0.key || Q0.el.querySelector(".qkey").hidden) && (!$(K0 + "_qshut") || !$(K0 + "_qshut").hidden));
   for (const [id, sets, pre] of hits) { const S = PT[id];
     sets.forEach((o, r) => { if (S.results[r]) return; for (let k = 0; k < 6 && !S.results[r]; k++) { S.waiting = false; S.round = r; R.openRound(S); setC(S, o); if (o._pre) o._pre(S); if (pre) pre(S, r); R.goPart(S); R.finishNow(S); } }); }
   const undone = Object.keys(PT).filter(id => !PT[id].done);
   check("flow: every target hit by its intended setting within six scored tries", undone.length === 0, undone.join(", "));
-  check("flow: stage " + K0 + "'s key opens once its targets are hit", Q0.open && !Q0.el.querySelector(".qkey").hidden && $(K0 + "_qshut").hidden);
+  check("flow: stage " + K0 + "'s key opens once its targets are hit", Q0.open && (!Q0.key || !Q0.el.querySelector(".qkey").hidden) && (!$(K0 + "_qshut") || $(K0 + "_qshut").hidden));
   const shut = Object.values(st.qs).filter(q => !q.open || (q.key ? q.el.querySelector(".qkey").hidden : !!q.el.querySelector(".qkey"))).map(q => q.id);
   check("flow: every stage done opens every key, and there is nothing to answer", shut.length === 0 && !document.querySelector("button.choice"), shut.join(", "));
   const n = Object.keys(st.cfg.bits).length, unw = [...Array(n).keys()].filter(i => !Score.isAnswered("scaffold", i));
@@ -79,26 +79,32 @@ const PAGES = {};
 
 /* ================= 27a: the forces ================= */
 PAGES.a = `
-/* A: best food on top 16+/20 with food .6 and spread; at food 0 the top chain is anyone's; F_ST halves only at m .3 */
-tgt(PT.A, 0, [{ food: 0.6, m: 0.1 }, { food: 0.6, m: 0.3 }], [{ food: 0, m: 0.1 }, { food: 0.6, m: 0 }, { food: 0, m: 0.3 }], 3, 2);
-tgt(PT.A, 1, [{ food: 0, m: 0.1 }], [{ food: 0, m: 0 }, { food: 0, m: 0.03 }]);
-tgt(PT.A, 2, [{ food: 0, m: 0.3 }, { food: 0.6, m: 0.3 }], [{ food: 0, m: 0.1 }, { food: 0, m: 0.03 }]);
-/* B: the expectation needs the survival arrow, the finding the eggs arrow alone */
-tgt(PT.B, 0, [{ surv: 0.01, fec: 0 }, { surv: 0.015, fec: 0.006 }], [{ surv: 0, fec: 0 }, { surv: 0, fec: 0.015 }]);
-tgt(PT.B, 1, [{ surv: 0, fec: 0.01 }, { surv: 0, fec: 0.015 }], [{ surv: 0.01, fec: 0 }, { surv: 0, fec: 0 }, { surv: 0.006, fec: 0.01 }]);
-{ const q = play(PT.B, 1, { surv: 0, fec: 0 }, 1)[0];
-  check("B: with neither arrow, protein changes take over less often than silent ones (dN/dS " + q.dnds.toFixed(2) + ", below 1)", q.dnds < 1); }
-/* C: greener needs both a mother's algae and eagles; standing still at the keenest eagles needs no inheritance */
+/* A (a): food dear and the rest cheap hits; the start (food cheap) misses; (b) different winners need chance events */
+const CHEAP = { p: 2, q: 0.5, s: 2 }, DEAR = { p: 0.5, q: 4, s: 0.5 }, EQ = { p: 1, q: 1, s: 1 };
+tgt(PT.A, 0, [{ ...DEAR, chance: 0 }, { ...DEAR, chance: 1 }], [{ ...CHEAP, chance: 0 }, { ...CHEAP, chance: 1 }]);
+tgt(PT.A, 1, [{ ...EQ, chance: 3 }, { ...CHEAP, chance: 3 }], [{ ...CHEAP, chance: 0 }, { ...EQ, chance: 0 }, { ...DEAR, chance: 0 }]);
+{ const q = play(PT.A, 1, { ...EQ, chance: 0 }, 1)[0];
+  check("A: with no chance events every replay is the same history (" + q.distinct + " winner)", q.distinct === 1 && q.reps.every(w => w.fin.join() === q.reps[0].fin.join())); }
+/* A2 (c): the chain must reach the far town; (d): F_ST falls by a third only when most new places are chain outlets */
+tgt(PT.A2, 0, [{ m: 0.03 }, { m: 0.3 }], [{ m: 0 }]);
+tgt(PT.A2, 1, [{ m: 0.3 }], [{ m: 0 }, { m: 0.03 }, { m: 0.1 }]);
+/* B: high dN/dS needs an effect on fitness (drift and mutation rate cannot); the survival difference needs the survival effect */
+const B0 = { N: 500, mu: 1 };
+tgt(PT.B, 0, [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0, fec: 0.01 }], [{ ...B0, surv: 0, fec: 0 }, { N: 5000, mu: 4, surv: 0, fec: 0 }, { N: 50, mu: 1, surv: 0, fec: 0 }]);
+tgt(PT.B, 1, [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0.015, fec: 0.006 }], [{ ...B0, surv: 0, fec: 0 }, { ...B0, surv: 0, fec: 0.015 }]);
+tgt(PT.B, 2, [{ ...B0, surv: 0, fec: 0.01 }, { ...B0, surv: 0, fec: 0.015 }], [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0, fec: 0 }, { ...B0, surv: 0.006, fec: 0.01 }]);
+{ const q = play(PT.B, 0, { ...B0, surv: 0, fec: 0 }, 1)[0], q4 = play(PT.B, 0, { N: 500, mu: 4, surv: 0, fec: 0 }, 1)[0];
+  check("B: with no effects dN/dS is below 1 (" + q.dnds.toFixed(2) + "), and a 4x mutation rate leaves it there (" + q4.dnds.toFixed(2) + ")", q.dnds < 1 && q4.dnds < 1); }
+/* C: greener needs both a mother's algae and eagles */
 tgt(PT.C, 0, [{ v: 0.9, eagle: 8 }, { v: 0.9, eagle: 4 }], [{ v: 0, eagle: 8 }, { v: 0.5, eagle: 8 }, { v: 0.9, eagle: 0 }]);
-tgt(PT.C, 1, [{ v: 0, eagle: 8 }], [{ v: 0.5, eagle: 8 }, { v: 0.9, eagle: 8 }]);
 /* D: the two Price terms add up to the change exactly, every run */
 { const q = play(PT.D, 0, { s: 0.1, N: 200, u: 0.01, m: 0.02 }, 1)[0];
   check("D: cov(w, z) + E(wΔz) equals the change (" + (q.cov + q.tr).toFixed(4) + " against " + q.dp.toFixed(4) + ")", Math.abs(q.cov + q.tr - q.dp) < 1e-9); }
 tgt(PT.D, 0, [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0.2, N: 5000, u: 0, m: 0 }], [{ s: 0, N: 1000, u: 0.01, m: 0 }, { s: 0.1, N: 1000, u: 0.01, m: 0 }]);
-tgt(PT.D, 1, [{ s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 5000, u: 0, m: 0.02 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.003, m: 0 }]);
-tgt(PT.D, 2, [{ s: 0, N: 10, u: 0, m: 0 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 1000, u: 0, m: 0 }], 3, 2);
-flow("C", { v: 0, eagle: 0 }, [["A", [{ food: 0.6, m: 0.3 }, { food: 0, m: 0.1 }, { food: 0, m: 0.3 }]], ["B", [{ surv: 0.01, fec: 0 }, { surv: 0, fec: 0.01 }]],
-  ["C", [{ v: 0.9, eagle: 8 }, { v: 0, eagle: 8 }]], ["D", [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 10, u: 0, m: 0 }]]]);
+tgt(PT.D, 1, [{ s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 5000, u: 0, m: 0.05 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 1000, u: 0, m: 0 }]);
+flow("C", { v: 0, eagle: 0 }, [["A", [{ ...DEAR, chance: 0 }, { ...EQ, chance: 3 }]], ["A2", [{ m: 0.3 }, { m: 0.3 }]],
+  ["B", [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0, fec: 0.01 }]],
+  ["C", [{ v: 0.9, eagle: 8 }]], ["D", [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.01, m: 0 }]]]);
 `;
 
 /* ================= 27b: trees and ancestry ================= */

@@ -127,7 +127,7 @@
   function checkStages() {
     for (const K in P.stages) {
       const open = stageTargetsDone(K) || isStudy();
-      for (const id of P.stages[K].qs) setQOpen(P.qs[id], open);
+      for (const id of P.stages[K].qs) { const Q = P.qs[id]; setQOpen(Q, isStudy() || (Q.opens ? !!(P.parts[Q.opens[0]].done || P.parts[Q.opens[0]].results[Q.opens[1]]) : open)); }
       const sh = $(K + "_qshut"); if (sh) sh.hidden = open;
       const toc = $("toc" + K); if (toc) toc.classList.toggle("done", stageDone(K));
     }
@@ -207,7 +207,9 @@
   function syncPart(S) {
     const busy = !!S.run, free = S.done, r = ruleOf(S), id = S.P;
     const pips = $(id + "_pips");
-    if (pips) pips.innerHTML = free || S.cfg.rounds.length < 2 || typeof global.Pips === "undefined" ? "" : global.Pips.html(S.cfg.rounds.length, i => S.results[i], S.round, busy);
+    if (pips) pips.innerHTML = free || typeof global.Pips === "undefined" ? "" : global.Pips.html(S.cfg.rounds.length, i => S.results[i], S.round, busy);
+    /* the target's picture (lessons 23 and 26): an example of a hit, unlabeled, a red box on what has to match */
+    const tp = $(id + "_tpic"); if (tp) { const pic = free ? null : r.pic; tp.hidden = !pic; if (pic) { const { ctx } = frameCanvas(tp, SK.W, SK.H); sketch.axes(ctx); pic(ctx, sketch); ctx.restore(); } }
     $(id + "_ttext").innerHTML = free ? S.cfg.freeText : r.text;
     const q = S.last && S.last.target === r ? S.last : null, j = q && q.j;
     $(id + "_rules").innerHTML = free ? "" : r.rules.map((u, k) => '<li><span class="' + (j ? (j.each[k] ? "ok" : "off") : "") + '">' + (j ? (j.each[k] ? "✓" : "✗") : "·") + "</span> " + u.txt +
@@ -228,6 +230,17 @@
     for (const c of S.cfg.ctl || []) ctlEl(S, c).addEventListener("input", () => { syncVals(S); S.cfg.paint(); const now = Date.now(); if (now - (S.lastBump || 0) > 500) bump(S.cfg.stage); S.lastBump = now; });
     openRound(S); syncPart(S);
   }
+  /* the picture's drawing kit, in a 460 x 110 design frame: an L of axes, lines, bars, dots, the red box (u, v in 0..1) */
+  const SK = { W: 460, H: 110, x0: 10, y0: 8, w: 436, h: 92 };
+  const sketch = {
+    x: u => SK.x0 + u * SK.w, y: v => SK.y0 + SK.h - v * SK.h,
+    axes(ctx) { ctx.strokeStyle = "#cfccc2"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(SK.x0, SK.y0); ctx.lineTo(SK.x0, SK.y0 + SK.h); ctx.lineTo(SK.x0 + SK.w, SK.y0 + SK.h); ctx.stroke(); },
+    line(ctx, f, col, lw, dash) { const p = []; for (let i = 0; i <= 80; i++) { const u = i / 80; p.push([sketch.x(u), sketch.y(f(u))]); } polyline(ctx, p, col || INK, lw || 2.4, 1, dash); },
+    step(ctx, pts, col) { const p = []; pts.forEach(([u, v], i) => { if (i) p.push([sketch.x(u), sketch.y(pts[i - 1][1])]); p.push([sketch.x(u), sketch.y(v)]); }); polyline(ctx, p, col || INK, 2.4); },
+    bars(ctx, vs, cols, w) { const n = vs.length, bw = w || Math.min(60, SK.w / n * 0.6); vs.forEach((v, i) => { const cx = sketch.x((i + 0.5) / n); ctx.fillStyle = (cols && cols[i]) || "#8a8782"; ctx.globalAlpha = 0.85; ctx.fillRect(cx - bw / 2, sketch.y(v), bw, sketch.y(0) - sketch.y(v)); ctx.globalAlpha = 1; }); },
+    dots(ctx, pts, col, r) { for (const [u, v] of pts) dot(ctx, sketch.x(u), sketch.y(v), r || 3.2, col || "rgba(29,29,27,0.55)"); },
+    box(ctx, u0, u1, v0, v1) { ctx.strokeStyle = HOT; ctx.lineWidth = 1.8; ctx.strokeRect(sketch.x(u0), sketch.y(v1), sketch.x(u1) - sketch.x(u0), sketch.y(v0) - sketch.y(v1)); },
+  };
   const shownRun = S => S.run || S.last;
   /* the run's value of one target rule: rules are { txt, ok(sum), val(sum) } */
   const atLeast = (txt, get, lo, fmt) => ({ txt, ok: s => get(s) != null && get(s) >= lo, val: s => (fmt || f2)(get(s)) });
@@ -239,16 +252,16 @@
   function buildQuestions(K, list) {
     const host = $(K + "_qs"); if (!host) return;
     host.innerHTML = list.map(q => '<div class="q" id="q_' + q.id + '"><div class="qtext"><b>' + q.part + "</b> " + q.text + "</div>" +
-      (q.key ? '<div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div>" : "") + "</div>").join("");
+      (q.opens && q.key ? '<div class="qlock">Hit target ' + q.part + " to see the key.</div>" : "") + (q.key ? '<div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div>" : "") + "</div>").join("");
     for (const q of list) { const Q = { ...q, K, open: false, el: $("q_" + q.id) }; P.qs[q.id] = Q; setQOpen(Q, false); }
   }
   function paintQRun(Q) { if (!Q.run) return; const el = Q.el.querySelector(".qrun"); if (el) el.innerHTML = Q.run() || ""; }
-  function setQOpen(Q, open) { Q.open = open; Q.el.classList.toggle("shut", !open); const k = Q.el.querySelector(".qkey"); if (k) k.hidden = !open; if (open) paintQRun(Q); }
+  function setQOpen(Q, open) { Q.open = open; Q.el.classList.toggle("shut", !open); const k = Q.el.querySelector(".qkey"); if (k) k.hidden = !open; const l = Q.el.querySelector(".qlock"); if (l) l.hidden = open; if (open) paintQRun(Q); }
 
   /* ---- the page ----
      cfg: { moduleId, stages: { K: { parts: [part ids], qs: [question objects] } }, parts: { id: partCfg }, bits: BIT,
             paintAll() }   Each exam part: { id, part: "(a)", text, key (the key's words; null where the key prints none, and none is shown), run (optional: what your own run
-            showed) } */
+            showed), opens (optional: [part id, target index]: its key opens with that target, not the whole stage) } */
   function page(cfg) {
     P.cfg = cfg;
     for (const id in cfg.parts) mkPart(id, cfg.parts[id]);

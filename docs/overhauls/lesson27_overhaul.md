@@ -3,7 +3,7 @@
 **Files** · `app/lessons/lesson27a.html` (the forces) · `lesson27b.html` (trees and ancestry) · `lesson27c.html` (development and
 plasticity) · `lesson27d.html` (levels of selection) · shared `app/assets/review.js` + `review.css`
 **Checks** · `node scripts/check_lesson27_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
-**Status** · draft 2 (no click answers); checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
+**Status** · draft 3: 27a rebuilt to JM's notes and pushed for his look; b-d still draft 2 (they get the circles on every card already); checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
 **Last touched** · 2026-12-09
 **Sources** · `docs/exams/2025/exam04/exam04_key.tex` (fall 2025 final) and `docs/exams/2025.5/exam04/exam04_key.tex` (spring
 2026 final). Question text verbatim; key answers verbatim (red, as the key prints them).
@@ -38,6 +38,51 @@ direction the key asks about holds.
 
 Asked what a student should get instead, JM chose "just show the key": hitting a stage's targets opens the key under the
 exam's parts; only the targets are scored. Versions: 27a 2 (10 bits), 27b 2 (7), 27c 3 (9), 27d 2 (4).
+
+## JM's notes on draft 2, 2026-12-09 (verbatim)
+
+> We need the target toggle features from recent activities added to these activities.
+>
+> I don't like the target text. It's too wordy. "What Siddiq and Thornton found: just as much protein change, and no
+> difference in the swap." for example. Just say "High protein change, [low/medium/high] difference". "The Numbers" is a
+> terrible name for a tab, it should be "numerical values" and those themselves are also worded awkwardly & obliquely. Plots
+> should have clear titles and axis labels that describe what's being plotted succinctly & clearly. The little (i) hovers for
+> each panel shouldn't be needed -- part of what the students need to do is read quantitative graphs given the context of the
+> descriptive text. Likewise the plots themselves should always be tightly anchored to the phenomenon being evaluated without
+> experimental additions (e.g., what is "The Swap" and why is it called "The Swap"? It's genetically modified flies -- it
+> should be "Larval fate given ADH allele" and then the ancestral/modern labels make instant sense in the context of the
+> question without a long (i) necessary).
+>
+> The simulations are also somewhat off-target. They needed to be linked with Targets explicitly designed so that students
+> that can answer the question correctly can nail each part immediately while the parts each lead students who don't
+> immediately understand the question to learn the concept via manipulation. The targets should each correspond to a question
+> part, with potentially different simulations for subparts within a single question.
+>
+> An example: Simulation for 27a part a should be frequency based. Three toggles: food price, food quality, food speed with a
+> finite resource pool to allocate, along with an "resources needed to open a new franchise" value (~reproductive rate).
+> Initially a suite of restaurants with differing values for all of those pop up & you watch their frequency change over time
+> (top plot) as well as the correlation between frequency & each trait in a set of panels below. New restaurants are added,
+> and the toggles students tweak is the resource price necessary to invest in all 3 (eg how much of $X it takes to increase
+> each trait Y amount). There's a monotonically-increasing resource quantity (~world GDP) that gets allocated among existing
+> restaurants. The idea is to show that the most frequent isn't necessarily the "best" at any point.
+
+Asked: "target toggle" = lessons 23/26's target picture (a small chart of a hit, red box on what must match) and the
+clickable circles, on every card. Order: 27a first, pushed for JM to look at, then b-d to the same pattern.
+
+### Draft 3 plan (27a first)
+
+- One target per exam part; the part's key opens when its own target is hit. A card's text is a few words ("(b) High
+  protein change, high survival difference"); its rule lines keep the threshold.
+- Every card: the clickable circles (one per part, shown even for one) and a picture of a hit.
+- Plot titles say what is plotted ("Larval fate given ADH allele"); axis labels in plain words; no (i) hovers on panels or
+  sliders; "Numerical values" in place of "The numbers", each line a plain label and a value.
+- 27a. (a, b) restaurant chains, JM's model: each chain splits a fixed budget among cheap prices, food quality and speed and
+  has its own cost to open an outlet; diners' spending (growing every year) goes to outlets by appeal; revenue opens outlets;
+  new chains appear. Sliders: what it costs to improve each of the three. (a) the most common chain not the best food;
+  (b) replays of the same start: different chains end on top. (c, d) towns: the far town's kinds of food the year a chain
+  arrives; F_ST between towns. ADH: sliders for population size, protein changes' effect on larval survival and on eggs;
+  (a) high dN/dS, (b) high protein change, high survival difference, (c) high protein change, no survival difference.
+  Sloth (b): greener over time. Extra credit: one target each (Price, forces); no key shown.
 
 ## Shape
 
@@ -83,8 +128,24 @@ network's settings, 27c.4), 8 and 13 (parent-offspring slope, the Price equation
 | 4 | — | LOCKS rows (x), index cards, CLAUDE.md file list; check_layout.js reads lesson27a-d (any letter suffix) | done |
 | 5 | — | check_lesson27_numbers.js | done |
 | 6 | — | JM reviews; rulings on the open points below | open points 1-3 closed by the ruling; 4-7 open |
+| 9 | 27a | draft 3 to JM's notes (one target per part, pictures, titles, no hovers, the chains model) | done; JM to look |
+| 10 | 27b-d | draft 3 to the same pattern | after JM's look at 27a |
 | 8 | 27a-d | click answers removed; the key opens on the targets; question bits dropped | done |
 | 7 | 27a-d | the ruling applied: target text conceptual; alligators the pattern; wren formula off screen | done |
+
+## Measured, 27a draft 3 (also in the page's header comments)
+
+- Chains (a): most common chain's food below the average chain's, and share vs. food r < 0. Start (food $0.5, prices and
+  speed $2): 0 of 150 chain sets; food $4, the rest $0.5: 1.00 (no chance events), .99 few, .97 some, .95 many. Diners'
+  liking (1 + scores)^2 with a budget of 3: the most common chain ends at .42-.57 of restaurants (median), 3-4 chains above
+  5%; a budget of 10 gave one chain 100%. At no chance events the history is fixed, so each student's chains are drawn
+  (seedSatisfying) so the start misses and food-dear hits.
+- Chains (b): 3+ different chains on top in 10 replays: no chance events 0; few .69 (start's costs) / 1.00 (equal costs);
+  some .90 / 1.00; many .99 / 1.00.
+- Towns (c, d): one chain from town 1. m 0: never leaves, F_ST 1.9x its start; m .03: far town reached in 19-20 of 20 and
+  gains a kind on arrival every time, F_ST 1.4-1.5x; m .1 .9-1.0x; m .3 .39-.54x. Bars 18 of 20; F_ST <= 2/3 of start.
+- ADH: no fitness effects dN/dS .29-.34 at any population size or mutation rate; egg effect alone 1.7+; survival
+  difference within 6 points unless the survival effect is on.
 
 ## Measured (draft 1; every number is in the page's header comment too)
 
