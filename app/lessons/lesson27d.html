@@ -62,7 +62,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="A_qshut">Hit this question’s targets to open its parts.</p><div id="A_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="A_qshut">Hit this question’s targets to open the key.</p><div id="A_qs"></div></div>
 </section>
 
 <!-- ========== STAGE B — spring 2026 final, question 5 ========== -->
@@ -103,7 +103,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="B_qshut">Hit this question’s targets to open its parts.</p><div id="B_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="B_qshut">Hit this question’s targets to open the key.</p><div id="B_qs"></div></div>
 </section>
 
 <div class="done-banner" id="done-banner">
@@ -129,8 +129,8 @@
 const { INK, MUTED, HOT, BLUE, GREEN, ORANGE, $, lab, f2, pc, meanOf, gaussR, corr, cardText, polyline, dot, frame, axes, ticks, frameCanvas } = Review.U;
 const { atLeast, atMost, within, shownRun } = Review;
 
-/* one bit per target and per question, each its first try. Score.finish is called by review.js when every stage is done. */
-const BIT = { A1: 0, A2: 1, Aa: 2, Ab: 3, Ac: 4, Ad: 5, B1: 6, B2: 7, Ba: 8, Bb: 9, Bc: 10, Bd: 11 };
+/* one bit per target, its first try. Score.finish is called by review.js when every stage is done. */
+const BIT = { A1: 0, A2: 1, B1: 2, B2: 3 };
 
 /* =====================================================================
    A — fairy-wrens. 250 territories; brood 1 of 3, each chick fathered by
@@ -175,9 +175,9 @@ const PA = {
   ctl: [{ key: "epp", label: "chicks fathered by other males", vals: [0, 0.2, 0.4, 0.6, 0.8], fmt: pc, start: 0.6, tip: "The share of a female's chicks fathered by a male other than her social mate (the exam's fairy-wrens: about 40%)." },
         { key: "b", label: "extra chicks raised per helper", vals: [0, 1, 2, 3, 4], fmt: String, start: 1, tip: "How many more chicks a mother's second brood raises for each son who stayed to help." }],
   rounds: [
-    { text: "Make helping spread: the helping allele from 20% to at least 50% in eighty generations.", rules: [
+    { text: "Make helping spread.", rules: [
       atLeast("helping allele at the end, 50% or more", s => s.p, 0.5, pc)] },
-    { text: "Each helper still brings 3 extra chicks. Make helping fade anyway: 15% or less at the end.", hold: { b: 3 }, rules: [
+    { text: "Each helper still brings 3 extra chicks. Make helping fade anyway.", hold: { b: 3 }, rules: [
       atMost("helping allele at the end, 15% or less", s => s.p, 0.15, pc)] }],
   freeText: "Both targets hit. Keep trying settings: every run plays.",
   simulate: (set, seed) => fwRun(set, seed), paint: () => A_paint(),
@@ -195,9 +195,9 @@ function A_paint() {
     axes(ctx, F, ticks(0, FW.G, 4, v => String(Math.round(v))), ticks(0, 1, 4, v => pc(v)), "generation", "helping allele");
     polyline(ctx, [[F.x(0), F.y(FW.P0)], [F.x(FW.G), F.y(FW.P0)]], MUTED, 1, 0.6, [4, 4]);
     if (q) { const n = Math.floor(sh * (q.ps.length - 1)); polyline(ctx, q.ps.slice(0, n + 1).map((v, t) => [F.x(t), F.y(v)]), GREEN, 2.4);
-      if (sh >= 1) cardText(ctx, "helpers' relatedness to the chicks they help: " + f2(q.r) + " (¼ + ¼·" + f2(1 - q.epp) + "² = " + f2(q.rForm) + ")", F.x0 + 10, F.y0 + 8, { size: 12.5 }); }
+      if (sh >= 1) cardText(ctx, "helpers' relatedness to the chicks they help: " + f2(q.r), F.x0 + 10, F.y0 + 8, { size: 12.5 }); }
     ctx.restore(); }
-  $("A_read").innerHTML = q && sh >= 1 ? lab("helping allele: ") + pc(q.ps[0]) + " to " + pc(q.p) + " · " + lab("relatedness of helpers to the brood they help, measured: ") + f2(q.r) + " · " + lab("¼ + ¼(1 − share by other males)², both chicks the social mate's: ") + f2(q.rForm) +
+  $("A_read").innerHTML = q && sh >= 1 ? lab("helping allele: ") + pc(q.ps[0]) + " to " + pc(q.p) + " · " + lab("relatedness of helpers to the brood they help, measured: ") + f2(q.r) +
     "<br>" + lab("first brood, per nest: ") + q.laid.toFixed(2) + " laid, " + q.soc.toFixed(2) + " by the social mate, " + q.ep.toFixed(2) + " by other males" : "";
 }
 
@@ -255,9 +255,9 @@ const PB = {
   ctl: [{ key: "bA", label: "larger leaves speed splitting", vals: BV, fmt: v => ["not at all", "a little", "more", "a lot"][v], start: 0, tip: "How much faster a lineage splits into two species the larger its leaf area (and slower the smaller)." },
         { key: "bB", label: "heavier seeds speed splitting", vals: BV, fmt: v => ["not at all", "a little", "more", "a lot"][v], start: 0, tip: "How much faster a lineage splits the heavier its seeds." }],
   rounds: [
-    { text: "Make the living species' leaves larger than their root's: average leaf area across living species up at least 2 cm², averaged over the clades.", rules: [
+    { text: "Make the living species' leaves larger than their root's, though no lineage's leaves tend to grow.", rules: [
       atLeast("average leaf area up at least 2 cm² from the root", s => s.dLeaf, 2, v => v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(1) + " cm²")] },
-    { text: "Make leaf area and seed mass line up across living species, though neither affects the other: an average correlation of 0.09 or more over the clades.", rules: [
+    { text: "Make leaf area and seed mass line up across living species, though neither affects the other.", rules: [
       atLeast("average correlation across the clades 0.09 or more", s => s.r, 0.09)] }],
   freeText: "Both targets hit. Keep trying settings: every run plays.",
   simulate: (set, seed) => lsRun(set, seed), paint: () => B_paint(),
@@ -293,23 +293,19 @@ function B_paint() {
 
 /* ====== the questions ====== */
 const QA = [
-  { id: "Aa", part: "(a)", text: "When a focal female pursues an extra-pair father...whose reproductive success increases the <i>most</i> (her social mate, her extra-pair mate, the focal female…)? (<i>nota bene</i>: Think about who ends up having more kids than they otherwise would have)",
-    choices: ["Her social mate", "Her extra-pair mate", "The focal female", "Her helper sons"], answer: 1, key: "The extra-pair male’s." },
-  { id: "Ab", part: "(b)", text: "Consider a son <i>choosing</i> to help his parents raising their next clutch instead of trying to start his own family. How is <i>the son’s</i> fitness influenced by <i>his mother’s</i> propensity for extra-pair mates?",
-    choices: ["The more she mates with other males, the less helping is worth to him", "The more she mates with other males, the more helping is worth to him", "Not at all"], answer: 0, key: "His fitness &amp; her propensity negatively correlated" },
-  { id: "Ac", part: "(c)", text: "Considering the data above &amp; assuming a fixed territory so food stays the same, what additional variable not-shown should influence a female’s propensity for extra-pair offspring?",
-    choices: ["Her social mate's genetic quality", "How many eggs she lays", "The size of her territory", "Her own age"], answer: 0, key: "social mate genetic quality" },
-  { id: "Ad", part: "(d)", text: "Imagine helpers had absolutely no influence on extra-pair paternity rates in these birds. Why wouldn’t the helping strategy persist over evolutionary time?",
-    choices: ["It would be better for sons to have their own chicks", "Helpers would run out of food", "Females would stop laying eggs"], answer: 0, key: "better for sons to have their own kids" },
+  { id: "Aa", part: "(a)", text: "When a focal female pursues an extra-pair father...whose reproductive success increases the <i>most</i> (her social mate, her extra-pair mate, the focal female…)? (<i>nota bene</i>: Think about who ends up having more kids than they otherwise would have)", key: "The extra-pair male’s." },
+  { id: "Ab", part: "(b)", text: "Consider a son <i>choosing</i> to help his parents raising their next clutch instead of trying to start his own family. How is <i>the son’s</i> fitness influenced by <i>his mother’s</i> propensity for extra-pair mates?", key: "His fitness &amp; her propensity negatively correlated" },
+  { id: "Ac", part: "(c)", text: "Considering the data above &amp; assuming a fixed territory so food stays the same, what additional variable not-shown should influence a female’s propensity for extra-pair offspring?", key: "social mate genetic quality" },
+  { id: "Ad", part: "(d)", text: "Imagine helpers had absolutely no influence on extra-pair paternity rates in these birds. Why wouldn’t the helping strategy persist over evolutionary time?", key: "better for sons to have their own kids" },
 ];
 const QB = [
-  { id: "Ba", part: "(a)", text: "How do you expect the leaf area of <b>Clade I</b> to compare to the ancestral leaf area at the root of the tree?", choices: ["Lower", "Higher", "About the same"], answer: 0,
+  { id: "Ba", part: "(a)", text: "How do you expect the leaf area of <b>Clade I</b> to compare to the ancestral leaf area at the root of the tree?",
     key: "Lower. Clade I is a lonely surviving lineage; it didn’t diversify, which (given panel 3) means it had low leaf area --- and its current low value reflects that." },
-  { id: "Bb", part: "(b)", text: "How do you expect the leaf area of <b>Clade II</b> to compare to the ancestral leaf area at the root of the tree?", choices: ["Lower", "Higher", "About the same"], answer: 1,
+  { id: "Bb", part: "(b)", text: "How do you expect the leaf area of <b>Clade II</b> to compare to the ancestral leaf area at the root of the tree?",
     key: "Higher. Clade II is a recent radiation; the radiation happened because the ancestor had high leaf area (panel 3 shows high DR comes from high leaf area)." },
-  { id: "Bc", part: "(c)", text: "Assume none of the rules and processes here change: In the next several million years, how do you predict the <i>average leaf area</i> across species in this group to change?", choices: ["Increase", "Decrease", "Stay the same"], answer: 0,
+  { id: "Bc", part: "(c)", text: "Assume none of the rules and processes here change: In the next several million years, how do you predict the <i>average leaf area</i> across species in this group to change?",
     key: "Increase. High-leaf-area lineages keep diversifying faster, so they keep over-replicating in the tip sample. The bias compounds." },
-  { id: "Bd", part: "(d)", text: "Assume none of the rules and processes here change: In the next several million years, how do you predict the <i>correlation between leaf area and seed mass</i> to change?", choices: ["It strengthens", "It weakens", "It stays the same", "It disappears: there is no causal link"], answer: 0,
+  { id: "Bd", part: "(d)", text: "Assume none of the rules and processes here change: In the next several million years, how do you predict the <i>correlation between leaf area and seed mass</i> to change?",
     key: "Lineages with both make more copies of themselves and so lineages with both become more common over time. Correlation strengthens even though no causal link." },
 ];
 
@@ -320,8 +316,8 @@ Review.page({ moduleId: "lesson27d", bits: BIT, record: (name, ok) => Score.reco
 
 Score.init({
   moduleId: "lesson27d",
-  version: 1,      /* 1: draft 1, 2026-12-09: 2 + 4, 2 + 4 (targets + questions) */
-  scaffold: 12,
+  version: 2,      /* 1: draft 1, 2026-12-09: 2 + 4, 2 + 4 (targets + questions). 2: no questions to answer, the key shown once a stage's targets are hit (JM); 4 targets */
+  scaffold: 4,
   mountNamePrompt: "#score-name",
   mountFinalCode:  "#score-final",
   onReady: (pass) => Review.ready(pass),

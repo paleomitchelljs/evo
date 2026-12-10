@@ -7,8 +7,8 @@
  *
  *   bars    each target is hit by the setting it is built for (2 of 3 tries; a deterministic tree, 1 of 1) and missed by the naive
  *           ones (0 of 2): the numbers in each page's header comment, re-measured here off the shipped page;
- *   flow    a scored miss records 0 and leaves the stage's questions shut; hitting a stage's targets opens them;
- *           a wrong answer records 0 and keeps the key shut, a right one opens it; every declared bit is written
+ *   flow    a scored miss records 0 and leaves the stage's key shut; hitting a stage's targets opens it; there is
+ *           nothing to answer (JM, 2026-12-09: no multiple choice); every declared bit is written
  *           once everything is done, the banner shows and the code is asked for; progress is saved under the
  *           passcode (a reload finds it);
  *   fit     every canvas fits its panel at 1500 and 1000 wide.
@@ -44,34 +44,25 @@ const tgt = (S, r, good, badOnes, n, need, pre) => {
   check(S.P + " target " + (r + 1) + ": hit by " + good.map(show).join(", ") + " (" + need + "+ of " + n + "); missed by " + badOnes.map(show).join(", "),
         g.every(x => x[1] >= need) && b.every(x => x[1] === 0), g.map(x => show(x[0]) + " " + x[1] + "/" + n).concat(b.map(x => show(x[0]) + " " + x[1] + "/2")).join("; "));
 };
-/* the flow, on a page whose bars are already checked: a scored miss, then every target hit by the settings given, every question */
+/* the flow, on a page whose bars are already checked: a scored miss, then every target hit by the settings given, every key open */
 const flow = (missPart, missSet, hits, mod) => {
   const st = Review.state, S0 = PT[missPart];
   for (const id in PT) { const S = PT[id]; S.done = false; S.results = []; S.round = 0; S.waiting = false; S.last = null; $(S.P + "_practice").checked = false; R.openRound(S); R.syncPart(S); }
   const bit0 = st.cfg.bits[S0.cfg.bits[0]];
   S0.round = 0; R.openRound(S0); setC(S0, missSet); if (missSet._pre) missSet._pre(S0); R.goPart(S0); R.finishNow(S0);
   const K0 = S0.cfg.stage, qid0 = st.stages[K0].qs[0], Q0 = st.qs[qid0];
-  check("flow: a scored miss on " + missPart + " records 0 and leaves stage " + K0 + "'s questions shut", Score.isAnswered("scaffold", bit0) && !Score.getBit("scaffold", bit0) && !Q0.open && !$(K0 + "_qshut").hidden);
+  check("flow: a scored miss on " + missPart + " records 0 and leaves stage " + K0 + "'s key shut", Score.isAnswered("scaffold", bit0) && !Score.getBit("scaffold", bit0) && !Q0.open && Q0.el.querySelector(".qkey").hidden && !$(K0 + "_qshut").hidden);
   for (const [id, sets, pre] of hits) { const S = PT[id];
     sets.forEach((o, r) => { if (S.results[r]) return; for (let k = 0; k < 6 && !S.results[r]; k++) { S.waiting = false; S.round = r; R.openRound(S); setC(S, o); if (o._pre) o._pre(S); if (pre) pre(S, r); R.goPart(S); R.finishNow(S); } }); }
   const undone = Object.keys(PT).filter(id => !PT[id].done);
   check("flow: every target hit by its intended setting within six scored tries", undone.length === 0, undone.join(", "));
-  check("flow: stage " + K0 + "'s questions open once its targets are hit", Q0.open && $(K0 + "_qshut").hidden);
-  /* one wrong answer on the first question that has a wrong choice, then every question right */
-  const wrong = Object.values(st.qs).find(q => !q.multi);
-  const wi = [0, 1, 2, 3].find(i => i !== wrong.answer && wrong.el.querySelector('button.choice[data-i="' + i + '"]'));
-  wrong.el.querySelector('button.choice[data-i="' + wi + '"]').click();
-  const wb = st.cfg.bits[wrong.bit || wrong.id];
-  check("flow: a wrong answer (" + wrong.id + ") records 0 and keeps its key shut", Score.isAnswered("scaffold", wb) && !Score.getBit("scaffold", wb) && wrong.el.querySelector(".qkey").hidden);
-  for (const q of Object.values(st.qs)) {
-    if (q.multi) { q.answer.forEach(i => q.el.querySelector('button.choice[data-i="' + i + '"]').click()); q.el.querySelector("button.qcheck").click(); }
-    else q.el.querySelector('button.choice[data-i="' + q.answer + '"]').click(); }
-  const shut = Object.values(st.qs).filter(q => !q.right || q.el.querySelector(".qkey").hidden).map(q => q.id);
-  check("flow: a right answer opens its key, every question", shut.length === 0, shut.join(", "));
+  check("flow: stage " + K0 + "'s key opens once its targets are hit", Q0.open && !Q0.el.querySelector(".qkey").hidden && $(K0 + "_qshut").hidden);
+  const shut = Object.values(st.qs).filter(q => !q.open || (q.key ? q.el.querySelector(".qkey").hidden : !!q.el.querySelector(".qkey"))).map(q => q.id);
+  check("flow: every stage done opens every key, and there is nothing to answer", shut.length === 0 && !document.querySelector("button.choice"), shut.join(", "));
   const n = Object.keys(st.cfg.bits).length, unw = [...Array(n).keys()].filter(i => !Score.isAnswered("scaffold", i));
   check("flow: all " + n + " bits written; the banner shows", unw.length === 0 && $("done-banner").classList.contains("shown"), unw.length ? "unwritten " + unw.join(",") : "");
   let saved = null; try { saved = JSON.parse(localStorage.getItem(st.key) || "null"); } catch (e) {}
-  check("flow: progress saved under the passcode", !!saved && saved.done && Object.keys(saved.qs).length === Object.keys(st.qs).length);
+  check("flow: progress saved under the passcode", !!saved && saved.done && Object.keys(saved.parts).length === Object.keys(PT).length);
 };
 const fits = () => { const over = [];
   for (const cv of document.querySelectorAll("canvas")) { const host = cv.parentElement; if (+cv.dataset.drawW > host.clientWidth + 1) over.push(cv.id + " " + cv.dataset.drawW + ">" + host.clientWidth); }
@@ -133,9 +124,10 @@ flow("C", D_(treeC), [["A", [P_(...ALL), P_("velvet", "cobweb", "tarant")]], ["B
 /* ================= 27c: development and plasticity ================= */
 PAGES.c = `
 const FIT = { coastB: 60, coastR: -13, inlandB: 55, inlandR: -2 };
-/* A: the two rules the exam implies; one rule for both misses; the crossing at salt .65 */
-tgt(PT.A, 0, [{ ...FIT, x4: 0.25 }], [{ coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.25 }, { coastB: 55, coastR: 0, inlandB: 55, inlandR: 0, x4: 0.25 }, { coastB: 60, coastR: -2, inlandB: 55, inlandR: -2, x4: 0.25 }], 3, 2);
-tgt(PT.A, 1, [{ ...FIT, x4: 0.65 }], [{ ...FIT, x4: 0.25 }, { ...FIT, x4: 1 }, { coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.65 }]);
+/* A: the exam's pattern (coastal larger in fresh, smaller in salt) read off the rules; one rule for both, or parallel rules, miss;
+   the fourth tank at the crossing (.65, the closest salt to .674) hits, others miss */
+tgt(PT.A, 0, [{ ...FIT, x4: 0.25 }], [{ coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.25 }, { coastB: 55, coastR: 0, inlandB: 55, inlandR: 0, x4: 0.25 }, { coastB: 60, coastR: -2, inlandB: 55, inlandR: -2, x4: 0.25 }], 1);
+tgt(PT.A, 1, [{ ...FIT, x4: 0.65 }], [{ ...FIT, x4: 0.25 }, { ...FIT, x4: 0.7 }, { ...FIT, x4: 1 }, { coastB: 56, coastR: -5, inlandB: 56, inlandR: -5, x4: 0.65 }], 1);
 { const q = play(PT.A, 1, { ...FIT, x4: 0.65 }, 1)[0];
   check("A: the fourth tank's gap is the rules' arithmetic: " + q.gap.toFixed(3) + " = (60 - 13 x .65^2) - (55 - 2 x .65^2) = " + ((60 - 13 * 0.4225) - (55 - 2 * 0.4225)).toFixed(3), Math.abs(q.gap - ((60 - 13 * 0.4225) - (55 - 2 * 0.4225))) < 1e-9); }
 /* B: axolotls need every year wet and a slow break rate; the timing slope falls only with weather that differs */

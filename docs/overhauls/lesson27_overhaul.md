@@ -3,7 +3,7 @@
 **Files** · `app/lessons/lesson27a.html` (the forces) · `lesson27b.html` (trees and ancestry) · `lesson27c.html` (development and
 plasticity) · `lesson27d.html` (levels of selection) · shared `app/assets/review.js` + `review.css`
 **Checks** · `node scripts/check_lesson27_numbers.js` · `python3 scripts/check_lessons.py` · `node scripts/check_layout.js`
-**Status** · draft 1 built; checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
+**Status** · draft 2 (no click answers); checks green (69 checks over the four pages); LOCKS `o` (unlocked by JM 2026-12-09)
 **Last touched** · 2026-12-09
 **Sources** · `docs/exams/2025/exam04/exam04_key.tex` (fall 2025 final) and `docs/exams/2025.5/exam04/exam04_key.tex` (spring
 2026 final). Question text verbatim; key answers verbatim (red, as the key prints them).
@@ -20,14 +20,33 @@ plasticity) · `lesson27d.html` (levels of selection) · shared `app/assets/revi
 Then: "only the final exams (exam 04) should be brought in for this". Chosen in the session: four tabs (below); each subtopic a
 simulation whose target opens the exam's parts as click answers built from the key, then the key's text; all tabs in one pass.
 
+## JM's ruling, 2026-12-09 (verbatim)
+
+> Exact numbers are irrelevant--this is a conceptual exam in which the students are not expected to do any math. We just need
+> simulations & example data that assess if students are thinking along the correct lines. The use of numbers in question
+> text & figures is simply to ensure no ambiguity in the correct answer, not to entice specific calculations from the students
+
+Applied: every target's text states the idea, not a number; the numbers stay only in the rule lines, as the unambiguous
+test of done. Alligators no longer fit the exam's six intervals (drawn for reference): the target is the pattern (coastal
+larger in fresh water, smaller in salty), then the fourth tank at the crossing (27c version 2). The wren page no longer
+prints the relatedness formula. A simulation that disagrees with an exam's exact figure is not a problem so long as the
+direction the key asks about holds.
+
+## JM's ruling, 2026-12-09, on the click answers
+
+> there shouldn't be any multiple choice or example incorrect answers
+
+Asked what a student should get instead, JM chose "just show the key": hitting a stage's targets opens the key under the
+exam's parts; only the targets are scored. Versions: 27a 2 (10 bits), 27b 2 (7), 27c 3 (9), 27d 2 (4).
+
 ## Shape
 
 - A tab is its own page: its own `moduleId`, code, saved progress (Score's, plus solved targets and answered questions under
   the page's passcode). One bar of tabs across the top of every page links the four.
-- Lesson 18's furniture (an exam key; every stage open at once; bowling targets with a practice switch; the key in red), plus
-  click questions. A stage = one exam question (or the extra credit). Questions stay shut until the stage's targets are hit.
-  Each target and each question is one bit, the first try; both retry until right. The code mints when every target is hit and
-  every question answered right.
+- Lesson 18's furniture (an exam key; every stage open at once; bowling targets with a practice switch; the key in red). A
+  stage = one exam question (or the extra credit). The exam's parts show from the start; the key under them opens once the
+  stage's targets are hit. Nothing to answer: no multiple choice (JM's ruling below). Each target is one bit, the first try,
+  and retries until hit. The code mints when every target is hit.
 - Lesson numbers: 27a-d (lesson6b's pattern), so every check sees them without change.
 
 ## Tabs and stages
@@ -63,7 +82,9 @@ network's settings, 27c.4), 8 and 13 (parent-offspring slope, the Price equation
 | 3 | 27a-d | the four pages | done |
 | 4 | — | LOCKS rows (x), index cards, CLAUDE.md file list; check_layout.js reads lesson27a-d (any letter suffix) | done |
 | 5 | — | check_lesson27_numbers.js | done |
-| 6 | — | JM reviews; rulings on the open points below | todo |
+| 6 | — | JM reviews; rulings on the open points below | open points 1-3 closed by the ruling; 4-7 open |
+| 8 | 27a-d | click answers removed; the key opens on the targets; question bits dropped | done |
+| 7 | 27a-d | the ruling applied: target text conceptual; alligators the pattern; wren formula off screen | done |
 
 ## Measured (draft 1; every number is in the page's header comment too)
 
@@ -77,21 +98,12 @@ network's settings, 27c.4), 8 and 13 (parent-offspring slope, the Price equation
 
 ## Open for JM
 
-1. **Leaf area and seed mass (S26 Q5).** The exam's own model (sim_v3.py) makes the two traits line up only weakly on
-   average: about +.2 across clades at strong betas, about 0 with one beta, and a single clade anywhere from -.5 to +.5.
-   The exam's figure (r about .5) is one clade. The page targets the average over the ~170 of 300 clades that reach 60 species (bar .09; 2 and 2 gives .12-.21, one beta -.04-.07) and says
-   so in a tip. Key (d) "correlation strengthens" holds on average, slowly (.12 at 20 species, .17 at 160). Fine as is?
-2. **Fairy-wren relatedness.** The key's commented arithmetic (0.5 x 0.6 + 0.25 x 0.4 = .4) treats the helper as his
-   social father's son. A helper picked at random is himself extra-pair 40% of the time, so his relatedness to the brood
-   is .25 + .25(1 - epp)^2 = .34 at epp .4; the page measures and prints that. The key's answers are unchanged.
-3. **Alligator intervals and wren/brain figures.** The six alligator intervals were read off the exam's figure by eye
-   (60.0 [56.3, 63.7] etc.). The wren box plot and the brain networks are not redrawn: their numbers are not in the repo,
-   so the dog target is phrased as "mostly weak to moderate / mostly strong" (average .2-.5 / .6+).
-4. **Extra credit.** The keys print no answer for "write the Price equation" and "the four forces"; the page's key text
-   for those two says so and gives the course's (Δz̄ = cov(w, z)/w̄ + E(wΔz)/w̄; selection, drift, mutation, migration).
+1-3. *Closed by the ruling above:* leaf/seed's weak average correlation (its direction, key (d), holds), the wren relatedness
+   (.34 measured against the key's .4; the direction is what is asked), and the alligator intervals read by eye (no longer a
+   target).
+4. *Closed:* the extra credit (Price equation, the four forces) shows no answer, as the keys print none (JM, 2026-12-09).
    Fall 2025's "Briefly: what is selection?" and the reflection questions are left out.
-5. **Choices.** Every exam part is a click; the wrong choices are mine (plausible misreadings), the right one is the key's
-   answer. Worth a read for anything that gives the answer away.
+5. *Closed:* the click answers (and the wrong choices I wrote) are gone; see the second ruling.
 6. **Placement.** Island I (F25 Q5) sits in tab 3 as agreed, though its mechanic is the tree widget of tab 2. Sloth (F25
    Q4b) sits in tab 1 and mammal colour (Q4a) in tab 2.
 7. **Lessons 20-25 reuse.** The pages reuse those lessons' ideas (gene trees inside a species tree, helping and

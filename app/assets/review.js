@@ -4,15 +4,15 @@
    is past here, so what the four share lives in this file instead of four copies:
 
      Review.U             drawing and arithmetic helpers (lesson 18's), destructured by each page
-     Review.page(cfg)     stages, their targets (lesson 18's bowling cards, practice switch included) and their questions
+     Review.page(cfg)     stages, their targets (lesson 18's bowling cards, practice switch included) and the exam's parts
      Review.ready(pass)   called from Score.init's onReady: opens every stage and restores saved progress
      Review.tabs(id)      the bar of tabs across the top: the four pages, a tick on each one finished
      Review.BranchTree    a tree drawn root-left, tips right; click a branch to put an event on it (27b, 27c)
 
-   A stage's questions stay shut until its targets are hit (each target and each question is one bit, its first try; both
-   retry until right). The code mints when every target is hit and every question answered right. Progress (which targets
-   are hit, which questions answered) is kept in localStorage under the page's passcode, so a student who leaves a tab and
-   comes back finds it as they left it; Score keeps the bits themselves.
+   A stage's exam parts show from the start; the key under them opens once the stage's targets are hit (JM, 2026-12-09:
+   no multiple choice, no made-up wrong answers; just show the key). Each target is one bit, its first try, and retries
+   until hit. The code mints when every target is hit. Progress (which targets are hit) is kept in localStorage under the
+   page's passcode, so a student who leaves a tab and comes back finds it as they left it; Score keeps the bits themselves.
 
    Everything is inside the Review namespace, so nothing here collides with sim.js's globals (its setupCanvas included). */
 (function (global) {
@@ -109,9 +109,8 @@
   /* ---- saved progress, under the page's passcode ---- */
   function save() {
     if (!P.key || isStudy()) return;
-    const o = { parts: {}, qs: {}, done: P.allDone };
+    const o = { parts: {}, done: P.allDone };
     for (const id in P.parts) o.parts[id] = P.parts[id].results.map(Boolean);
-    for (const id in P.qs) if (P.qs[id].right) o.qs[id] = 1;
     try { localStorage.setItem(P.key, JSON.stringify(o)); } catch (e) { /* storage off: progress is this visit only */ }
   }
   function restore() {
@@ -120,12 +119,11 @@
     if (!o) return;
     for (const id in (o.parts || {})) { const S = P.parts[id]; if (!S) continue; o.parts[id].forEach((v, i) => { if (v && i < S.cfg.rounds.length) S.results[i] = true; });
       if (S.results.filter(Boolean).length >= S.cfg.rounds.length) { S.done = true; } else { const j = S.cfg.rounds.findIndex((_, i) => !S.results[i]); if (j >= 0) S.round = j; } openRound(S); }
-    for (const id in (o.qs || {})) if (P.qs[id]) markRight(P.qs[id]);
   }
 
-  /* ---- a stage's gates: targets first, then its questions; every stage done mints the code ---- */
+  /* ---- a stage is done when its targets are hit, which opens its key; every stage done mints the code ---- */
   function stageTargetsDone(K) { return P.stages[K].parts.every(id => P.parts[id].done); }
-  function stageDone(K) { return stageTargetsDone(K) && P.stages[K].qs.every(id => P.qs[id].right); }
+  const stageDone = stageTargetsDone;
   function checkStages() {
     for (const K in P.stages) {
       const open = stageTargetsDone(K) || isStudy();
@@ -236,68 +234,32 @@
   const atMost = (txt, get, hi, fmt) => ({ txt, ok: s => get(s) != null && get(s) <= hi, val: s => (fmt || f2)(get(s)) });
   const within = (txt, get, lo, hi, fmt) => ({ txt, ok: s => get(s) != null && get(s) >= lo && get(s) <= hi, val: s => (fmt || f2)(get(s)) });
 
-  /* ---- questions: each exam part as a click. Choices are built from the key; the key's own words (red, as it
-     prints them) open under the question once it is answered right. ---- */
+  /* ---- the exam's parts: the question as the exam prints it, and under it the key's own words (red, as it prints
+     them), shut until the stage's targets are hit. Nothing to answer. ---- */
   function buildQuestions(K, list) {
     const host = $(K + "_qs"); if (!host) return;
     host.innerHTML = list.map(q => '<div class="q" id="q_' + q.id + '"><div class="qtext"><b>' + q.part + "</b> " + q.text + "</div>" +
-      '<div class="choices">' + q.choices.map((c, i) => '<button type="button" class="choice" data-i="' + i + '">' + c + "</button>").join("") + "</div>" +
-      (q.multi ? '<div class="buttons"><button type="button" class="ghost qcheck">Check</button></div>' : "") +
-      '<div class="qverdict"></div><div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div></div>").join("");
-    for (const q of list) {
-      const Q = { ...q, K, right: false, open: false, el: $("q_" + q.id), picked: new Set() };
-      P.qs[q.id] = Q;
-      Q.el.querySelectorAll("button.choice").forEach(b => b.addEventListener("click", () => {
-        if (!Q.open || Q.right) return;
-        const i = +b.dataset.i;
-        if (Q.multi) { Q.picked.has(i) ? Q.picked.delete(i) : Q.picked.add(i); b.classList.toggle("picked", Q.picked.has(i)); return; }
-        answer(Q, i === Q.right_, [i]);
-      }));
-      const chk = Q.el.querySelector("button.qcheck");
-      if (chk) chk.addEventListener("click", () => { if (!Q.open || Q.right) return; const want = new Set(Q.answer); const ok = Q.picked.size === want.size && [...Q.picked].every(i => want.has(i)); answer(Q, ok, [...Q.picked]); });
-      Q.right_ = q.multi ? null : q.answer;
-      setQOpen(Q, false);
-    }
-  }
-  function answer(Q, ok, picks) {
-    const bit = Q.bit || Q.id;
-    if (firstTry(bit)) record(bit, ok);
-    bump(Q.K);
-    if (ok) { markRight(Q); save(); checkStages(); return; }
-    for (const i of picks) { const b = Q.el.querySelector('button.choice[data-i="' + i + '"]'); if (b && !Q.multi) { b.classList.add("wrong"); b.disabled = true; } }
-    Q.el.querySelector(".qverdict").innerHTML = '<span class="off">incorrect</span>' + (Q.multi ? " — change your picks and check again" : "");
-  }
-  function markRight(Q) {
-    Q.right = true;
-    const want = Q.multi ? new Set(Q.answer) : new Set([Q.answer]);
-    Q.el.querySelectorAll("button.choice").forEach(b => { const i = +b.dataset.i; b.disabled = true; b.classList.remove("wrong", "picked"); if (want.has(i)) b.classList.add("right"); });
-    const chk = Q.el.querySelector("button.qcheck"); if (chk) chk.disabled = true;
-    Q.el.querySelector(".qverdict").innerHTML = '<span class="ok">correct</span>';
-    Q.el.querySelector(".qkey").hidden = false;
-    paintQRun(Q);
+      (q.key ? '<div class="qkey" hidden><span class="klab">The key:</span> <span class="ans">' + q.key + "</span>" + (q.run ? '<div class="qrun"></div>' : "") + "</div>" : "") + "</div>").join("");
+    for (const q of list) { const Q = { ...q, K, open: false, el: $("q_" + q.id) }; P.qs[q.id] = Q; setQOpen(Q, false); }
   }
   function paintQRun(Q) { if (!Q.run) return; const el = Q.el.querySelector(".qrun"); if (el) el.innerHTML = Q.run() || ""; }
-  function setQOpen(Q, open) {
-    Q.open = open; Q.el.classList.toggle("shut", !open);
-    if (!Q.right) Q.el.querySelectorAll("button.choice, button.qcheck").forEach(b => { if (!b.classList.contains("wrong")) b.disabled = !open; });
-  }
+  function setQOpen(Q, open) { Q.open = open; Q.el.classList.toggle("shut", !open); const k = Q.el.querySelector(".qkey"); if (k) k.hidden = !open; if (open) paintQRun(Q); }
 
   /* ---- the page ----
      cfg: { moduleId, stages: { K: { parts: [part ids], qs: [question objects] } }, parts: { id: partCfg }, bits: BIT,
-            paintAll() }   Each question object: { id, part: "(a)", text, choices, answer (index, or indices with multi),
-            key (the key's words), bit (BIT name; defaults to id), run (optional: what your own run showed) } */
+            paintAll() }   Each exam part: { id, part: "(a)", text, key (the key's words; null where the key prints none, and none is shown), run (optional: what your own run
+            showed) } */
   function page(cfg) {
     P.cfg = cfg;
     for (const id in cfg.parts) mkPart(id, cfg.parts[id]);
     for (const K in cfg.stages) { P.stages[K] = { parts: cfg.stages[K].parts, qs: cfg.stages[K].qs.map(q => q.id) }; buildQuestions(K, cfg.stages[K].qs); }
     for (const id in P.parts) wirePart(P.parts[id]);
     let rt = 0; global.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { FIT_EPOCH++; cfg.paintAll(); }, 120); });
-    /* the instructor bypass fills every target and question as done; study mode opens everything and leaves it to be done */
+    /* the instructor bypass fills every target as done; study mode opens everything and leaves it to be done */
     document.addEventListener("score:bypass", () => {
       for (const K in P.stages) $("stage" + K).classList.remove("stage-locked");
       if (!isStudy()) {
         for (const id in P.parts) { const S = P.parts[id]; S.done = true; S.results = S.cfg.rounds.map(() => true); for (const b of S.cfg.bits) record(b, true); openRound(S); syncPart(S); }
-        for (const id in P.qs) { record(P.qs[id].bit || id, true); markRight(P.qs[id]); }
       }
       checkStages(); FIT_EPOCH++; cfg.paintAll();
     });

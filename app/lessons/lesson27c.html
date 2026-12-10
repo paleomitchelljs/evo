@@ -57,7 +57,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="A_qshut">Hit this question’s targets to open its parts.</p><div id="A_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="A_qshut">Hit this question’s targets to open the key.</p><div id="A_qs"></div></div>
 </section>
 
 <!-- ========== STAGE B — fall 2025 final, question 3 ========== -->
@@ -111,7 +111,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="B_qshut">Hit this question’s targets to open its parts.</p><div id="B_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="B_qshut">Hit this question’s targets to open the key.</p><div id="B_qs"></div></div>
 </section>
 
 <!-- ========== STAGE C — fall 2025 final, question 5 ========== -->
@@ -146,7 +146,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="C_qshut">Hit this question’s targets to open its parts.</p><div id="C_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="C_qshut">Hit this question’s targets to open the key.</p><div id="C_qs"></div></div>
 </section>
 
 <!-- ========== STAGE D — spring 2026 final, question 4 ========== -->
@@ -197,7 +197,7 @@
       </div>
     </div>
   </div>
-  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="D_qshut">Hit this question’s targets to open its parts.</p><div id="D_qs"></div></div>
+  <div class="panel qwrap"><h3>The exam’s questions</h3><p class="qshut" id="D_qshut">Hit this question’s targets to open the key.</p><div id="D_qs"></div></div>
 </section>
 
 <div class="done-banner" id="done-banner">
@@ -221,8 +221,8 @@
 const { INK, MUTED, HOT, BLUE, GREEN, ORANGE, $, lab, f2, pc, meanOf, median, gaussR, corr, lsSlope, cardText, polyline, dot, frame, axes, ticks, frameCanvas } = Review.U;
 const { atLeast, atMost, within, shownRun, BranchTree } = Review;
 
-/* one bit per target and per question, each its first try. Score.finish is called by review.js when every stage is done. */
-const BIT = { A1: 0, A2: 1, Aa: 2, Ab: 3, Ac: 4, Ad: 5, B1: 6, B21: 7, Ba: 8, Bb: 9, Bc: 10, Bd: 11, C1: 12, C2: 13, Ca: 14, Cb: 15, Ccd: 16, D1: 17, D21: 18, D22: 19, Da: 20, Db: 21, Dc: 22, Dd: 23 };
+/* one bit per target, its first try. Score.finish is called by review.js when every stage is done. */
+const BIT = { A1: 0, A2: 1, B1: 2, B21: 3, C1: 4, C2: 5, D1: 6, D21: 7, D22: 8 };
 
 /* =====================================================================
    A — alligators. Vein = base + response x salt^2 (salt 0, .5, 1 for
@@ -230,19 +230,24 @@ const BIT = { A1: 0, A2: 1, Aa: 2, Ab: 3, Ac: 4, Ad: 5, B1: 6, B21: 7, Ba: 8, Bb
    exam's coastal animals show), plus each animal's own 5 um; 50 a tank.
    The exam's intervals, read off its figure: coastal 60.0 [56.3, 63.7],
    57.1 [54.0, 60.4], 47.3 [44.8, 50.0]; inland 55.6 [52.7, 58.7], 53.1
-   [49.8, 56.6], 53.5 [51.3, 55.8]. Measured (5 seeds, 30 a tank): 60/-13
-   with 55/-2 puts 6 of 6 inside 4 times, 5 once; one rule for both (56/-5)
-   2-5. At 50 a tank the right rules are inside every time (the check).
+   [49.8, 56.6], 53.5 [51.3, 55.8]. The intervals are drawn for reference;
+   the targets ask only for the exam's pattern (JM, 2026-12-09: a conceptual
+   exam, numbers only to remove ambiguity): coastal larger in fresh water,
+   smaller in salty, read off the rules, and the fourth tank the closest of
+   its 21 salts to where the rules cross. 60/-13 with 55/-2 crosses at .67.
    ===================================================================== */
 const AL = { OBS: { coast: [[60.0, 56.3, 63.7], [57.1, 54.0, 60.4], [47.3, 44.8, 50.0]], inland: [[55.6, 52.7, 58.7], [53.1, 49.8, 56.6], [53.5, 51.3, 55.8]] }, SALT: [0, 0.5, 1], N: 50, SD: 5 };
 const felt = x => x * x, rule = (set, pop, x) => set[pop + "B"] + set[pop + "R"] * felt(x);
 function alRun(set, seed) {
   const rng = mulberry32(seed), med = {};
   for (const pop of ["coast", "inland"]) med[pop] = AL.SALT.map(x => { const a = []; for (let i = 0; i < AL.N; i++) a.push(rule(set, pop, x) + AL.SD * gaussR(rng)); return median(a); });
-  let inside = 0; for (const pop of ["coast", "inland"]) med[pop].forEach((m, i) => { const [, lo, hi] = AL.OBS[pop][i]; if (m >= lo && m <= hi) inside++; });
-  return { med, inside, gap: rule(set, "coast", set.x4) - rule(set, "inland", set.x4) };
+  const gapAt = x => rule(set, "coast", x) - rule(set, "inland", x), least = Math.min(...SALT4.map(x => Math.abs(gapAt(x))));
+  return { med, fresh: gapAt(0), salty: gapAt(1), gap: gapAt(set.x4), closest: Math.abs(gapAt(set.x4)) <= least + 1e-9 };
 }
 const BASES = Array.from({ length: 15 }, (_, i) => 50 + i), RESP = Array.from({ length: 21 }, (_, i) => -16 + i), SALT4 = Array.from({ length: 21 }, (_, i) => +(i * 0.05).toFixed(2));
+const sgn = v => (v > 0 ? "+" : "") + v.toFixed(0) + " µm";
+const CROSS = [{ txt: "fresh water: coastal larger", ok: s => s.fresh > 0, val: s => sgn(s.fresh) },
+               { txt: "salty water: coastal smaller", ok: s => s.salty < 0, val: s => sgn(s.salty) }];
 const um = v => v + " µm", ums = v => (v > 0 ? "+" : "") + v + " µm";
 const PA = {
   stage: "A", ms: 900, bits: ["A1", "A2"],
@@ -252,11 +257,9 @@ const PA = {
         { key: "inlandR", label: "inland: change in salty water", vals: RESP, fmt: ums, start: 0, tip: "How far the inland babies' vein changes in salty water (a quarter of this in brackish water)." },
         { key: "x4", label: "a fourth tank's salt", vals: SALT4, fmt: v => v === 0 ? "fresh" : v === 1 ? "salty" : v.toFixed(2), start: 0.25, tip: "A tank between fresh (0) and salty (1); brackish is 0.5." }],
   rounds: [
-    { text: "Give each population a rule that reproduces the exam: all six of your medians inside the exam's intervals.", rules: [
-      atLeast("medians inside the exam's intervals", s => s.inside, 6, v => v + " of 6")] },
-    { text: "Keep the six inside, and find the salt at which the two populations' veins are the same size.", rules: [
-      atLeast("medians inside the exam's intervals", s => s.inside, 6, v => v + " of 6"),
-      within("the two rules within 0.5 µm in the fourth tank", s => s.gap, -0.5, 0.5, v => (v >= 0 ? "+" : "") + v.toFixed(2) + " µm")] }],
+    { text: "Give each population a rule that makes the exam's pattern: coastal veins larger than inland ones in fresh water, smaller in salty water.", rules: CROSS },
+    { text: "Keep that pattern, and put the fourth tank where the two populations' veins are the same size.", rules: [...CROSS,
+      { txt: "the fourth tank the closest of all to the crossing", ok: s => s.closest, val: s => (s.gap >= 0 ? "+" : "") + s.gap.toFixed(1) + " µm apart" }] }],
   freeText: "Both targets hit. Keep trying rules: every run plays.",
   simulate: (set, seed) => alRun(set, seed), paint: () => A_paint(),
 };
@@ -276,7 +279,7 @@ function A_paint() {
   cardText(ctx, "coastal " + gc.toFixed(1) + " · inland " + gi.toFixed(1), F.x(x4) + (x4 > 0.7 ? -6 : 6), F.y0 + 8, { size: 11.5, col: BLUE, align: x4 > 0.7 ? "right" : "left" });
   cardText(ctx, "coastal", 700, 40, { size: 12, col: ORANGE, bold: true }); cardText(ctx, "inland", 700, 58, { size: 12, col: INK, bold: true });
   ctx.restore();
-  $("A_read").innerHTML = q && q.shown >= 1 ? lab("your medians, coastal: ") + q.med.coast.map(v => v.toFixed(1)).join(", ") + " · " + lab("inland: ") + q.med.inland.map(v => v.toFixed(1)).join(", ") + " · " + lab("inside: ") + q.inside + " of 6<br>" +
+  $("A_read").innerHTML = q && q.shown >= 1 ? lab("your medians, coastal: ") + q.med.coast.map(v => v.toFixed(1)).join(", ") + " · " + lab("inland: ") + q.med.inland.map(v => v.toFixed(1)).join(", ") + "<br>" +
     lab("fourth tank (salt " + set.x4 + "): ") + "coastal " + rule(set, "coast", set.x4).toFixed(2) + ", inland " + rule(set, "inland", set.x4).toFixed(2) + " µm" : "";
 }
 
@@ -346,7 +349,7 @@ const PB2 = {
   stage: "B", ms: 700, bits: ["B21"],
   ctl: [{ key: "wsd", label: "how much the weather differs year to year", vals: [0, 5, 10, 20, 30], fmt: v => v ? "± " + v + " days" : "every year alike", start: 0, tip: "How far, typically, one year's pond-drying date is from another's." }],
   rounds: [
-    { text: "Make a parent's metamorphosis day tell you almost nothing about its offspring's: a slope under 0.1, with the genes as they are.", rules: [
+    { text: "Make a parent's metamorphosis day tell you almost nothing about its offspring's, with the genes as they are.", rules: [
       atMost("parent-offspring slope under 0.1", s => s.slope, 0.1)] }],
   freeText: "Target hit. Keep trying settings: every run plays.",
   simulate: (set, seed) => saHerit(set, seed), paint: () => B_paint(),
@@ -441,7 +444,7 @@ const PD = {
   ctl: [{ key: "aw", label: "wolves: how much the regions share", vals: AV, fmt: f => f.toFixed(1), start: 0.1, tip: "How much of each region's size in a wolf comes from the share common to all six regions." },
         { key: "ad", label: "dogs: how much the regions share", vals: AV, fmt: f => f.toFixed(1), start: 0.1, tip: "How much of each region's size in a dog comes from the share common to all six regions." }],
   rounds: [
-    { text: "Match the exam's two networks: the wolf's lines mostly weak to moderate (average .2 to .5), the dog's mostly strong (average .6 or more).", rules: [
+    { text: "Match the exam's two networks: the wolf's lines mostly weak to moderate, the dog's mostly strong.", rules: [
       within("wolves: average strength .2 to .5", s => s.wolf.avg, 0.2, 0.5),
       atLeast("dogs: average strength .6 or more", s => s.dog.avg, 0.6)] }],
   freeText: "Target hit. Keep trying settings: every run plays.",
@@ -470,9 +473,9 @@ const PD2 = {
         { key: "keep", label: "kept to breed each generation", vals: [0.5, 0.3], fmt: pc, start: 0.5, tip: "The share of animals, those scoring highest on the breeding rule, that are bred each generation." },
         { key: "wO", label: "breeding rule: P/O plus this times Olf", vals: WO, fmt: v => v === 0 ? "P/O alone" : "P/O " + v.toFixed(1) + " × Olf", start: 0, tip: "What the breeder scores animals on: their P/O size alone, or P/O with a penalty for a big olfactory lobe." }],
   rounds: [
-    { text: "Breed for guarding, P/O alone, keeping half each generation, for five generations, and see the olfactory lobes change by at least 2 (in units of how much animals differed at the start).", hold: { wO: 0, keep: 0.5 }, rules: [
+    { text: "Breed for guarding, P/O alone, keeping half each generation for five generations, and watch what happens to the olfactory lobes.", hold: { wO: 0, keep: 0.5 }, rules: [
       atLeast("P/O up by at least 1.5", s => s.dPO, 1.5), atLeast("olfactory changed by at least 2", s => Math.abs(s.dO), 2)] },
-    { text: "Now a guard animal whose nose is left alone: P/O up by at least 2 in five generations, olfactory within 0.5 of where it started.", rules: [
+    { text: "Now breed a guard animal whose nose is left alone: P/O up, olfactory about where it started.", rules: [
       atLeast("P/O up by at least 2", s => s.dPO, 2), within("olfactory within ±0.5", s => s.dO, -0.5, 0.5)] }],
   freeText: "Both targets hit. Keep trying settings: every run plays.",
   simulate: (set, seed) => dbBreed(set, seed), paint: () => D_paint(),
@@ -505,27 +508,27 @@ function D_paint() {
 
 /* ====== the questions ====== */
 const QA = [
-  { id: "Aa", part: "(a)", text: "Baby coastal alligators raised with baby inland alligators in freshwater tanks have larger average central veins. Is this difference in central vein size between coastal and inland alligators raised together inherited or acquired?", choices: ["Inherited", "Acquired"], answer: 0, key: "Water held constant. Difference is inherited." },
-  { id: "Ab", part: "(b)", text: "If you move those exact same alligators to salt water tanks, after a few weeks the baby coastal alligators have <i>smaller</i> central veins than the inland alligators. Is this difference in central vein size between coastal alligators before and after living in salt water inherited or acquired?", choices: ["Inherited", "Acquired"], answer: 1, key: "Genome held constant. Change is acquired." },
-  { id: "Ac", part: "(c)", text: "Coastal alligator central vein size responds differently than inland alligator central veins to the exact same environmental changes. So if I tell you the <i>absolute size</i> of an alligator’s central vein, you can’t tell which population it came from--but if I tell you how <i>changeable</i> the alligator’s central vein is, you can. Is the difference in <i>the capacity to respond</i> to salinity inherited or acquired?", choices: ["Inherited", "Acquired"], answer: 0, key: "Inherited. The rule itself differs." },
-  { id: "Ad", part: "(d)", text: "What does this tell you about gene expression evolution in these populations?", choices: ["Coastal alligators have evolved a different, more responsive control of how their genes' expression changes with salt", "Salt water changes the coastal alligators' DNA", "Nothing has evolved: the difference is all environment", "Inland alligators have lost the genes for the central vein"], answer: 0, key: "Coastal have evolved greater regulatory control / expression variation" },
+  { id: "Aa", part: "(a)", text: "Baby coastal alligators raised with baby inland alligators in freshwater tanks have larger average central veins. Is this difference in central vein size between coastal and inland alligators raised together inherited or acquired?", key: "Water held constant. Difference is inherited." },
+  { id: "Ab", part: "(b)", text: "If you move those exact same alligators to salt water tanks, after a few weeks the baby coastal alligators have <i>smaller</i> central veins than the inland alligators. Is this difference in central vein size between coastal alligators before and after living in salt water inherited or acquired?", key: "Genome held constant. Change is acquired." },
+  { id: "Ac", part: "(c)", text: "Coastal alligator central vein size responds differently than inland alligator central veins to the exact same environmental changes. So if I tell you the <i>absolute size</i> of an alligator’s central vein, you can’t tell which population it came from--but if I tell you how <i>changeable</i> the alligator’s central vein is, you can. Is the difference in <i>the capacity to respond</i> to salinity inherited or acquired?", key: "Inherited. The rule itself differs." },
+  { id: "Ad", part: "(d)", text: "What does this tell you about gene expression evolution in these populations?", key: "Coastal have evolved greater regulatory control / expression variation" },
 ];
 const QB = [
-  { id: "Ba", part: "(a)", text: "Is the precise timing of metamorphosis heritable if the weather during the offspring’s youth is very different from what it was during its parent’s youth?", choices: ["Yes", "No, it is plastic: the offspring's timing follows its own year's pond"], answer: 1, key: "No, plastic" },
-  { id: "Bb", part: "(b)", text: "If the population experienced many years of high rainfall such that ponds never dried &amp; so metamorphosing lowered fitness. What evolutionary force would shape the frequency of receptor and hormone alleles <i>among the subset of salamanders that never metamorphosed</i>?", choices: ["Selection", "Drift", "Migration", "None: the frequencies cannot change"], answer: 1, key: "Drift" },
-  { id: "Bc", part: "(c)", text: "Based on your answer to (b) &amp; the information above, what would you predict would happen if a tank containing axolotls had a large amount of iodine put into it", choices: ["They would metamorphose", "Nothing: axolotls cannot metamorphose", "They would die"], answer: 0, key: "metamorphosis" },
-  { id: "Bd", part: "(d)", text: "&amp; why?", choices: ["Nothing has been selecting against the ability to metamorphose, so the pathway still works", "Iodine is a mutagen that repairs the pathway", "Axolotls are tiger salamanders that never met iodine"], answer: 0, key: "no selection against the ability to metamorphose" },
+  { id: "Ba", part: "(a)", text: "Is the precise timing of metamorphosis heritable if the weather during the offspring’s youth is very different from what it was during its parent’s youth?", key: "No, plastic" },
+  { id: "Bb", part: "(b)", text: "If the population experienced many years of high rainfall such that ponds never dried &amp; so metamorphosing lowered fitness. What evolutionary force would shape the frequency of receptor and hormone alleles <i>among the subset of salamanders that never metamorphosed</i>?", key: "Drift" },
+  { id: "Bc", part: "(c)", text: "Based on your answer to (b) &amp; the information above, what would you predict would happen if a tank containing axolotls had a large amount of iodine put into it", key: "metamorphosis" },
+  { id: "Bd", part: "(d)", text: "&amp; why?", key: "no selection against the ability to metamorphose" },
 ];
 const QC = [
-  { id: "Ca", part: "(a)", text: "Which two species are most closely related?", choices: ["Gar + zebrafish", "Gar + mouse", "Zebrafish + mouse"], answer: 0, key: "Gar+Zebrafish" },
-  { id: "Cb", part: "(b)", text: "Which two species have the most similar pattern of expression?", choices: ["Gar + zebrafish", "Gar + mouse", "Zebrafish + mouse"], answer: 1, key: "Gar+Mouse" },
-  { id: "Ccd", part: "(c+d)", text: "If we could sequence the DNA of the common ancestor of these three species and implant it in the mouse, what is the <i>most likely</i> pattern of expression we’ll observe in the limb?", choices: ["The same as the normal mouse's", "The same as the zebrafish's: none", "Halfway between the gar's and the zebrafish's"], answer: 0, key: "Same as normal mouse" },
+  { id: "Ca", part: "(a)", text: "Which two species are most closely related?", key: "Gar+Zebrafish" },
+  { id: "Cb", part: "(b)", text: "Which two species have the most similar pattern of expression?", key: "Gar+Mouse" },
+  { id: "Ccd", part: "(c+d)", text: "If we could sequence the DNA of the common ancestor of these three species and implant it in the mouse, what is the <i>most likely</i> pattern of expression we’ll observe in the limb?", key: "Same as normal mouse" },
 ];
 const QD = [
-  { id: "Da", part: "(a)", text: "If you know the size of an individual’s frontal lobe (Fr) how does your confidence in the sigmoid size (Sig) differ if it’s a domestic dog versus a wolf?", choices: ["More confident in a dog", "More confident in a wolf", "The same in both"], answer: 0, key: "More confident in dog" },
-  { id: "Db", part: "(b)", text: "Assume guarding behavior is controlled solely by parieto-occipital (P/O) lobe shape, and I bred a group of dogs selecting only for guarding behavior… would you expect to see non-random trend in my dog group’s olfactory (Olf) lobes over generations?", choices: ["Yes: whole animals are bred, not brain regions, and the regions go together", "No: only P/O is being selected"], answer: 0, key: "yes, whole organisms breed not brain regions" },
-  { id: "Dc", part: "(c)", text: "Not all dog breeds are the same--ancient breeds have weaker integration (more like the wolf diagram) while more modern breeds have higher integration (sometimes more extreme than the dog diagram shown). How should this impact our ability to breed dogs good at specific tasks?", choices: ["Harder if starting from modern breeds", "Easier if starting from modern breeds", "No effect"], answer: 0, key: "harder if starting with modern breeds." },
-  { id: "Dd", part: "(d)", text: "Why do dog breeds that were selected for very different tasks (and so differ in brain region sizes) nevertheless show similar patterns of correlation between brain regions?", choices: ["The integrated network itself is inherited from the dogs they were all bred from", "Every task needs the same brain", "Breeders selected for the correlations on purpose"], answer: 0, key: "the integrated network itself is inherited" },
+  { id: "Da", part: "(a)", text: "If you know the size of an individual’s frontal lobe (Fr) how does your confidence in the sigmoid size (Sig) differ if it’s a domestic dog versus a wolf?", key: "More confident in dog" },
+  { id: "Db", part: "(b)", text: "Assume guarding behavior is controlled solely by parieto-occipital (P/O) lobe shape, and I bred a group of dogs selecting only for guarding behavior… would you expect to see non-random trend in my dog group’s olfactory (Olf) lobes over generations?", key: "yes, whole organisms breed not brain regions" },
+  { id: "Dc", part: "(c)", text: "Not all dog breeds are the same--ancient breeds have weaker integration (more like the wolf diagram) while more modern breeds have higher integration (sometimes more extreme than the dog diagram shown). How should this impact our ability to breed dogs good at specific tasks?", key: "harder if starting with modern breeds." },
+  { id: "Dd", part: "(d)", text: "Why do dog breeds that were selected for very different tasks (and so differ in brain region sizes) nevertheless show similar patterns of correlation between brain regions?", key: "the integrated network itself is inherited" },
 ];
 
 function paintAll() { A_paint(); B_paint(); C_paint(); D_paint(); }
@@ -537,8 +540,8 @@ $("C_root").addEventListener("input", () => { const S = Review.parts.C; S.last =
 
 Score.init({
   moduleId: "lesson27c",
-  version: 1,      /* 1: draft 1, 2026-12-09: 2 + 4, 2 + 4, 2 + 3, 3 + 4 (targets + questions) */
-  scaffold: 24,
+  version: 3,      /* 1: draft 1, 2026-12-09: 2 + 4, 2 + 4, 2 + 3, 3 + 4 (targets + questions). 2: alligator targets are the exam's pattern, not its intervals. 3: no questions to answer, the key shown once a stage's targets are hit (JM); 9 targets */
+  scaffold: 9,
   mountNamePrompt: "#score-name",
   mountFinalCode:  "#score-final",
   onReady: (pass) => Review.ready(pass),
