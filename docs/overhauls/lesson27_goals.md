@@ -29,7 +29,9 @@ is checked against this list. Where a part falls short of it, the shortfall is l
 8. **Plots are anchored to the phenomenon** in the question, with no experimental additions that need explaining (not
    "The swap", but the ancestral and modern alleles' larval fate).
 9. **No (i) hovers** on panels or sliders. Reading a quantitative plot in the light of the descriptive text is part of
-   the work. Each model gets two or three plain sentences above its plots instead.
+   the work. Each model gets a short description above
+   its plots instead: **brief and mechanical** (what the sliders set, what Go does), never restating the question's
+   text or its background (JM, 2026-12-10). The target box carries no extra advice once it is hit.
 10. **"Numerical values"**, not "The numbers": plain label-and-value lines (or a small table), worded directly.
 11. **Slider labels say what they set** in plain words ("cost of better food", "algae passed from mother to baby").
 

@@ -254,3 +254,23 @@ factors then sloth's predation risk is color + other factors."
   variation (sd ≈ .03 at v .9) and (b) failed 0/3.
 - Bars unchanged, rechecked: v .9 with eagles 4 or 8 hits 3/3. Misses: v .1 with eagles 8, v .5 with eagles 8, v .9 with
   no eagles. New check: the canopy and eagle arrows write the linked controls.
+
+## 2026-12-10 — JM's pass over tabs 1-3 (draft 4)
+
+JM: extra credit out of tab 1, the tab renamed "Evolutionary Forces"; tab 2's three descriptions replaced with his words; the
+chelicerate plot a histogram of estimates (red) with the true value a black dot, "students choose two tips first, then four, then
+all and see how the error histogram shrinks"; "Click away..." off the Target box; tab 3's descriptions "shouldn't restate the
+question text at all. It should be brief and mechanical"; "update the remaining unreviewed pieces accordingly".
+
+Plan: 27a v4 (8 bits), 27b v4 (A becomes three targets, 7 bits); 27c, 27d text only (versions unchanged). Every description: what the
+sliders set, what Go does. Saved progress tied to the version (it was not: after a version change the old hits came back
+while the code's bits stayed unwritten, so a returning student's code scored them wrong).
+
+Done, all items. Not looked at in a browser (headless screenshots are blocked); checks only.
+- Ancestral Chelicerate, three targets: two species, four species, "(a) The best estimate of the ancestor" (only all eight; the
+  key opens on this one). Earlier runs stay as grey outlines so the shrinking shows.
+- The estimate is a weighted average (close relatives count for less), so adding a species never makes it worse.
+- Model change: widths wander but are drawn back toward the ancestor's (PULL 4). A free wander made four well-spread species as good
+  as all eight (typical miss .92 and .93 cm). Now: mites + ticks 1.28-1.32, horseshoe crab + mites 1.12-1.18, four .77-.79,
+  all eight .61-.66.
+- Progress is saved per version (TABS in review.js holds each page's); the check holds it equal to the page's Score version.

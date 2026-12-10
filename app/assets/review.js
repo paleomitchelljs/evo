@@ -280,7 +280,7 @@
     return P;
   }
   function ready(passcode) {
-    P.ready = true; P.key = "bio202-review:" + P.cfg.moduleId + ":" + passcode;
+    P.ready = true; P.key = progressKey(P.cfg.moduleId) + passcode;
     for (const K in P.stages) $("stage" + K).classList.remove("stage-locked");
     restore();
     for (const id in P.parts) syncPart(P.parts[id]);
@@ -288,10 +288,13 @@
   }
 
   /* ---- the bar of tabs: the four pages. A tick on a tab this browser has finished (any name). ---- */
-  const TABS = [["lesson27a", "1 · The forces"], ["lesson27b", "2 · Trees and ancestry"], ["lesson27c", "3 · Development and plasticity"], ["lesson27d", "4 · Levels of selection"]];
+  /* id, name, and the page's Score version: saved progress is kept per version, as Score keeps its bits, so a version change
+     starts both again together (check_lesson27_numbers.js holds the two versions equal) */
+  const TABS = [["lesson27a", "1 · Evolutionary Forces", 4], ["lesson27b", "2 · Trees and ancestry", 4], ["lesson27c", "3 · Development and plasticity", 4], ["lesson27d", "4 · Levels of selection", 3]];
+  const progressKey = id => "bio202-review:" + id + ":v" + TABS.find(t => t[0] === id)[2] + ":";
   function tabs(current) {
     const host = $("tabs"); if (!host) return;
-    const finished = id => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf("bio202-review:" + id + ":") === 0) { const o = JSON.parse(localStorage.getItem(k) || "{}"); if (o.done) return true; } } } catch (e) { /* ignore */ } return false; };
+    const finished = id => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(progressKey(id)) === 0) { const o = JSON.parse(localStorage.getItem(k) || "{}"); if (o.done) return true; } } } catch (e) { /* ignore */ } return false; };
     host.innerHTML = TABS.map(([id, t]) => '<a href="' + id + '.html' + (/[?&]preview=?1?\b/.test(global.location.search) ? "?preview=1" : "") + '" class="tab' + (id === current ? " cur" : "") + '">' + t + (finished(id) ? ' <span class="tick">✓</span>' : "") + "</a>").join("");
   }
 
@@ -346,6 +349,6 @@
     return T;
   }
 
-  global.Review = { U, page, ready, tabs, BranchTree, mkPart, finishNow, goPart, judge, syncVals, shownRun, syncPart, openRound, atLeast, atMost, within, parts: P.parts, state: P,
+  global.Review = { U, page, ready, tabs, TABS, BranchTree, mkPart, finishNow, goPart, judge, syncVals, shownRun, syncPart, openRound, atLeast, atMost, within, parts: P.parts, state: P,
                     get FIT_EPOCH() { return FIT_EPOCH; }, refit() { FIT_EPOCH++; } };
 })(window);

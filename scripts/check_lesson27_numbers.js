@@ -69,6 +69,7 @@ const fits = () => { const over = [];
   check("every canvas fits its panel (" + window.innerWidth + " wide)", over.length === 0, over.join(", ")); };
 `;
 const TAIL = `
+{ const t = R.TABS.find(t => t[0] === R.state.cfg.moduleId), m = document.documentElement.innerHTML.match(/\\bversion: (\\d+),/); check("saved progress is kept under the code's version (" + t[2] + ")", m && +m[1] === t[2]); }
 fits();
 say(bad ? ("FAILED " + bad) : "ALL BARS PASS");
 say("RAN " + ran);
@@ -77,7 +78,7 @@ L_.join(" ;; ");
 
 const PAGES = {};
 
-/* ================= 27a: the forces ================= */
+/* ================= 27a: evolutionary forces ================= */
 PAGES.a = `
 /* A (a): food dear and the rest cheap hits; the start (food cheap) misses; (b) different winners need chance events */
 const CHEAP = { p: 2, q: 0.5, s: 2 }, DEAR = { p: 0.5, q: 4, s: 0.5 }, EQ = { p: 1, q: 1, s: 1 };
@@ -100,22 +101,22 @@ tgt(PT.C, 0, [{ v: 0.9, eagle: 8 }, { v: 0.9, eagle: 4 }], [{ v: 0.1, eagle: 8 }
 /* C's diagram: the canopy arrow moves the mother's arrow the other way, and the eagles' red arrow writes the eagles */
 { const e = $("C_env"); e.value = 1; e.dispatchEvent(new Event("input")); const r = $("C_risk"); r.value = -2; r.dispatchEvent(new Event("input"));
   check("C: canopy arrow at 1 of 4 sets the mother's to " + $("C_v").value + " of 4; eagles' arrow at -2 sets eagles to " + $("C_eagle").value, $("C_v").value === "3" && $("C_eagle").value === "2"); }
-/* D: the two Price terms add up to the change exactly, every run */
-{ const q = play(PT.D, 0, { s: 0.1, N: 200, u: 0.01, m: 0.02 }, 1)[0];
-  check("D: cov(w, z) + E(wΔz) equals the change (" + (q.cov + q.tr).toFixed(4) + " against " + q.dp.toFixed(4) + ")", Math.abs(q.cov + q.tr - q.dp) < 1e-9); }
-tgt(PT.D, 0, [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0.2, N: 5000, u: 0, m: 0 }], [{ s: 0, N: 1000, u: 0.01, m: 0 }, { s: 0.1, N: 1000, u: 0.01, m: 0 }]);
-tgt(PT.D, 1, [{ s: 0, N: 5000, u: 0.01, m: 0 }, { s: 0, N: 5000, u: 0, m: 0.05 }], [{ s: 0, N: 5000, u: 0, m: 0 }, { s: 0, N: 1000, u: 0, m: 0 }]);
 flow("C", { v: 0.1, eagle: 0 }, [["A", [{ ...DEAR, chance: 0 }, { ...EQ, chance: 3 }]], ["A2", [{ m: 0.3 }, { m: 0.3 }]],
   ["B", [{ ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0.01, fec: 0 }, { ...B0, surv: 0, fec: 0.01 }]],
-  ["C", [{ v: 0.9, eagle: 8 }]], ["D", [{ s: 0.1, N: 1000, u: 0, m: 0 }, { s: 0, N: 5000, u: 0.01, m: 0 }]]]);
+  ["C", [{ v: 0.9, eagle: 8 }]]]);
 `;
 
 /* ================= 27b: trees and ancestry ================= */
 PAGES.b = `
 const P_ = (...picks) => ({ _name: "[" + picks.join(" ") + "]", _pre: () => { PICKED.clear(); picks.forEach(p => PICKED.add(p)); } });
 const ALL = ["velvet", "cobweb", "tarant", "iurid", "bark", "mites", "ticks", "hcrab"];
-/* A: as good as all eight: all eight, or one species from each lineage; the horseshoe crab alone, spiders alone or arachnids alone miss */
-tgt(PT.A, 0, [P_(...ALL), P_("tarant", "bark", "mites", "hcrab")], [P_("hcrab"), P_("velvet", "cobweb", "tarant"), P_("velvet", "cobweb", "tarant", "iurid", "bark", "mites", "ticks"), P_()]);
+/* A: two species, four, then the best estimate: all eight, nothing less; the histogram narrows at each step */
+tgt(PT.A, 0, [P_("velvet", "hcrab"), P_("mites", "ticks")], [P_(), P_("hcrab"), P_(...ALL)]);
+tgt(PT.A, 1, [P_("tarant", "bark", "mites", "hcrab")], [P_("mites", "ticks"), P_(...ALL)]);
+tgt(PT.A, 2, [P_(...ALL)], [P_("hcrab"), P_("tarant", "bark", "mites", "hcrab"), P_("velvet", "cobweb", "tarant", "iurid", "bark", "mites", "ticks"), P_()]);
+{ const sets = [["mites", "ticks"], ["hcrab", "mites"], ["hcrab", "mites", "tarant", "bark"], ALL], q = sets.map(s => play(PT.A, 2, P_(...s), 1)[0]), m = q.map(x => x.miss);
+  check("A: the typical miss shrinks from two species to four to all eight", Math.min(m[0], m[1]) > 1.15 * m[2] && m[2] > 1.1 * m[3], m.map(x => x.toFixed(2)).join(" > "));
+  check("A: the estimates centre on the true width, and the tallest bar fits the plot", q.every(x => Math.abs(R.U.meanOf(x.ests) - TRUTH) < 0.25 && Math.max(...binned(x.ests)) < 0.35), q.map(x => R.U.meanOf(x.ests).toFixed(2) + "/" + Math.max(...binned(x.ests)).toFixed(2)).join(" ")); }
 /* B: X one duplication on the stem; Y one on each tip; Z the arachnid branch and the horseshoe crab's */
 const D_ = (T, ...d) => ({ _name: "{" + (d.join(" ") || "none") + "}", _pre: () => { T.events.clear(); d.forEach(x => T.events.set(x, 1)); } });
 tgt(PT.B, 0, [D_(treeB, "stem")], [D_(treeB), D_(treeB, "spider", "scorpion", "hcrab"), D_(treeB, "arach", "hcrab")], 1);
@@ -123,9 +124,9 @@ tgt(PT.B, 1, [D_(treeB, "spider", "scorpion", "hcrab")], [D_(treeB, "stem"), D_(
 tgt(PT.B, 2, [D_(treeB, "arach", "hcrab")], [D_(treeB, "stem"), D_(treeB, "arach"), D_(treeB, "spider", "scorpion", "hcrab")], 1);
 /* C: one loss on the mammal stem from a bright ancestor; from a dull one two gains are right but not the fewest; five losses at the tips not either */
 check("C: the fewest changes counted off the tree: 1 from a bright root, 2 from a dull one", fewest(true) === 1 && fewest(false) === 2, fewest(true) + ", " + fewest(false));
-const BR = "bright pigments", DU = "browns and greys";
+const BR = "bright", DU = "tan";
 tgt(PT.C, 0, [{ ...D_(treeC, "mammal"), root: BR }], [{ ...D_(treeC), root: DU }, { ...D_(treeC, "reptile", "frog"), root: DU }, { ...D_(treeC, "platypus", "kangaroo", "mouse", "deer", "human"), root: BR }, { ...D_(treeC, "mammal"), root: DU }], 1);
-flow("C", { ...D_(treeC), root: DU }, [["A", [P_(...ALL)]], ["B", [D_(treeB, "stem"), D_(treeB, "spider", "scorpion", "hcrab"), D_(treeB, "arach", "hcrab")]],
+flow("C", { ...D_(treeC), root: DU }, [["A", [P_("velvet", "hcrab"), P_("tarant", "bark", "mites", "hcrab"), P_(...ALL)]], ["B", [D_(treeB, "stem"), D_(treeB, "spider", "scorpion", "hcrab"), D_(treeB, "arach", "hcrab")]],
   ["C", [{ ...D_(treeC, "mammal"), root: BR }]]]);
 `;
 
