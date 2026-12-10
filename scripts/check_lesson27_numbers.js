@@ -138,6 +138,10 @@ tgt(PT.A, 0, [{ ...START, coastB: 60 }, FIT], [START, { ...START, inlandB: 60 }]
 tgt(PT.A, 1, [{ ...START, coastR: -10 }, FIT], [START, { ...START, inlandR: -10 }, { ...START, coastB: 50 }], 1);
 tgt(PT.A, 2, [{ ...START, coastR: -10 }, FIT], [START, { ...START, coastR: -10, inlandR: -10 }, { ...START, coastB: 60 }], 1);
 tgt(PT.A, 3, [FIT], [START, { ...START, coastB: 60 }, { coastB: 60, coastR: -2, inlandB: 55, inlandR: -2 }, { coastB: 55, coastR: -13, inlandB: 60, inlandR: -2 }], 1);
+/* A's spindles: six of them, each enclosing all 50 babies, its peak narrower than half the gap between the two populations */
+{ const q = play(PT.A, 3, FIT, 1)[0], w = []; let held = 0;
+  for (const p of ["coast", "inland"]) for (const a of q.own[p]) { const d = density(a), area = d.reduce((s, x, i) => i ? s + (x[0] - d[i - 1][0]) * (x[1] + d[i - 1][1]) / 2 : 0, 0); if (Math.abs(area - 1) < 0.02) held++; w.push(290 * Math.max(...d.map(x => x[1]))); }
+  check("A: every spindle holds its whole tank (" + held + " of 6); widest half-width " + Math.max(...w).toFixed(1) + " px", held === 6 && Math.max(...w) < 560 * 0.06 / 1.3 * 1.3); }
 /* A's diagram: an allele's arrow onto the salt arrow writes the response; the salt arrow it lands on turns red, and goes dashed at none */
 { const START_IN = RESP[+$("A_inlandR").value], set = v => { const e = $("A_coastS"); e.value = v; e.dispatchEvent(new Event("input")); ALP.sync(); const x = [...document.querySelectorAll('#A_paths [data-of="coastX"]')][0]; return x ? x.getAttribute("class") : "none"; };
   const b = set(-8), v = RESP[+$("A_coastR").value], z = set(0);

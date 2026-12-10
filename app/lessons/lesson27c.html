@@ -288,7 +288,7 @@ const BIT = { A1: 0, A2: 1, A3: 2, A4: 3, B1: 4, B2: 5, B3: 6, B4: 7, C1: 8, C2:
    population's allele sets its vein size in fresh water and, by an arrow
    landing on salt -> vein size, the response to salt. Over the four weeks
    a Go plays, every baby goes from its fresh-water size to its tank's
-   (the change eases in); the dots are the same babies throughout.
+   (the change eases in); each spindle is the same 50 babies throughout.
    ===================================================================== */
 const AL = { SALT: [0, 0.5, 1], N: 50, SD: 5 };
 const felt = x => x * x, rule = (set, pop, x) => set[pop + "B"] + set[pop + "R"] * felt(x);
@@ -301,9 +301,31 @@ function alRun(set, seed) {
 const BASES = Array.from({ length: 15 }, (_, i) => 50 + i), RESP = Array.from({ length: 21 }, (_, i) => -16 + i);
 const sgn = v => (v > 0 ? "+" : "") + v.toFixed(0) + " µm";
 const um = v => v + " µm", ums = v => (v > 0 ? "+" : "") + v + " µm";
-/* the pictures: two populations' sizes in fresh, brackish and salty water (orange coastal, dark inland) */
-const alPic = (cf, cs, inf, ins, box) => (ctx, K) => { const y = (a, b, u) => a + (b - a) * u * u;
-  K.line(ctx, u => y(cf, cs, u), ORANGE); K.line(ctx, u => y(inf, ins, u), INK); K.box(ctx, ...box); };
+/* a spindle (JM, 2026-12-10: "instead of dots, I'd prefer spindle plots"): as wide at each size as babies are common there.
+   pts: [size, density] up the spindle; k: half-width in px per unit of density; the pale bar is the median */
+function spindle(ctx, x, yOf, pts, k, col, mid) {
+  ctx.beginPath(); pts.forEach(([v, d], i) => i ? ctx.lineTo(x - k * d, yOf(v)) : ctx.moveTo(x - k * d, yOf(v)));
+  for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(x + k * pts[i][1], yOf(pts[i][0]));
+  ctx.closePath(); ctx.fillStyle = col; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
+  const near = pts.reduce((b, p) => Math.abs(p[0] - mid) < Math.abs(b[0] - mid) ? p : b), w = k * near[1] * 0.8;
+  polyline(ctx, [[x - w, yOf(mid)], [x + w, yOf(mid)]], "#fff", 2);
+}
+/* the density of a tank's babies, smoothed (normal, 1.8 um), from a little below the smallest to a little above the largest */
+function density(a) {
+  const bw = 1.8, lo = Math.min(...a) - 3 * bw, hi = Math.max(...a) + 3 * bw, out = [];
+  for (let i = 0; i <= 48; i++) { const v = lo + (hi - lo) * i / 48; let d = 0; for (const e of a) d += Math.exp(-0.5 * ((v - e) / bw) ** 2); out.push([v, d / (a.length * bw * 2.5066)]); }
+  return out;
+}
+/* the pictures: an example of a hit, as spindles; sizes in fresh and salty water, coastal (cf, cs) then inland (inf, ins). boxes:
+   [first tank, last tank, "both" or "coast"] */
+const alPic = (cf, cs, inf, ins, boxes) => ctx => {
+  const sd = 3.2, X = [75, 195, 315], Y = v => 88 - (v - 36) / 34 * 84, bell = m => Array.from({ length: 33 }, (_, i) => { const z = -2.8 + 5.6 * i / 32; return [m + sd * z, Math.exp(-0.5 * z * z)]; });
+  polyline(ctx, [[20, 4], [20, 90], [375, 90]], "#cfccc2", 1);
+  X.forEach((x, t) => { const f = felt(AL.SALT[t]), c = cf + (cs - cf) * f, n = inf + (ins - inf) * f; spindle(ctx, x - 17, Y, bell(c), 13, ORANGE, c); spindle(ctx, x + 17, Y, bell(n), 13, INK, n);
+    cardText(ctx, ["fresh", "brackish", "salty"][t], x, 101, { size: 11.5, col: MUTED, align: "center" }); });
+  cardText(ctx, "coastal", 392, 30, { size: 12, col: ORANGE, bold: true }); cardText(ctx, "inland", 392, 48, { size: 12, col: INK, bold: true });
+  ctx.strokeStyle = HOT; ctx.lineWidth = 1.8; for (const [t, who] of boxes) ctx.strokeRect(X[t] - 35, 2, who === "coast" ? 35 : 70, 87);
+};
 const PA = {
   stage: "A", ms: 2600, bits: ["A1", "A2", "A3", "A4"],
   ctl: [{ key: "coastB", label: "coastal: vein size in fresh water", vals: BASES, fmt: um, start: 55 },
@@ -312,15 +334,15 @@ const PA = {
         { key: "inlandR", label: "inland: change in salty water", vals: RESP, fmt: ums, start: 0 }],
   rounds: [
     { text: "(a) Coastal veins larger, same fresh water", rules: [atLeast("fresh water: coastal larger than inland by 3+ µm", s => s.fresh, 3, sgn)],
-      pic: alPic(0.7, 0.7, 0.45, 0.45, [0, 0.07, 0.3, 0.85]) },
+      picBare: true, pic: alPic(59, 59, 49, 49, [[0, "both"]]) },
     { text: "(b) Same coastal babies, smaller in salty water", rules: [atMost("coastal: salty water minus fresh, −3 µm or less", s => s.coastDrop, -3, sgn)],
-      pic: alPic(0.75, 0.25, 0.5, 0.5, [0.93, 1, 0.1, 0.4]) },
+      picBare: true, pic: alPic(60, 46, 53, 53, [[0, "coast"], [2, "coast"]]) },
     { text: "(c) Coastal and inland respond differently to salt", rules: [atLeast("change in salty water: populations differ by 6+ µm", s => s.respGap, 6, v => v + " µm")],
-      pic: alPic(0.6, 0.2, 0.55, 0.5, [0.9, 1, 0.1, 0.65]) },
+      picBare: true, pic: alPic(55, 45, 55, 55, [[0, "both"], [2, "both"]]) },
     { text: "(d) Coastal larger in fresh water, smaller in salty", rules: [
       { txt: "fresh water: coastal larger", ok: s => s.fresh > 0, val: s => sgn(s.fresh) },
       { txt: "salty water: coastal smaller", ok: s => s.salty < 0, val: s => sgn(s.salty) }],
-      pic: alPic(0.8, 0.2, 0.55, 0.45, [0.6, 0.8, 0.3, 0.7]) }],
+      picBare: true, pic: alPic(60, 46, 54, 53, [[0, "both"], [2, "both"]]) }],
   freeText: "All four targets hit.",
   simulate: (set, seed) => alRun(set, seed), paint: () => A_paint(),
 };
@@ -351,18 +373,16 @@ function A_paint() {
   if (ALP) { alLink(); const sig = PA.ctl.map(c => $("A_" + c.key).value + $("A_" + c.key).disabled).join(); if (sig !== alSig) { alSig = sig; ALP.sync(); } }
   const { ctx } = frameCanvas("A_plot", 760, 290), F = frame(70, 14, 560, 220, -0.15, 1.15, 26, 76);
   axes(ctx, F, [[0, "fresh"], [0.5, "brackish"], [1, "salty"]], ticks(30, 70, 4, v => String(Math.round(v))), "water the babies were raised in", "central vein size (µm)");
-  const col = { coast: ORANGE, inland: INK }, off = { coast: -0.045, inland: 0.045 }, yc = v => F.y(Math.max(F.ya, Math.min(F.yb, v)));
+  const col = { coast: ORANGE, inland: INK }, off = { coast: -0.06, inland: 0.06 }, yc = v => F.y(Math.max(F.ya, Math.min(F.yb, v)));
   for (const pop of POPS) {
     polyline(ctx, Array.from({ length: 41 }, (_, i) => { const x = i / 40; return [F.x(x), F.y(rule(live, pop, x))]; }), col[pop], 1.4, 0.45, [5, 4]);
     if (!q) continue;
     const grown = q.shown * q.shown * (3 - 2 * q.shown), now = AL.SALT.map(x => q.set[pop + "B"] + grown * q.set[pop + "R"] * felt(x));
-    ctx.globalAlpha = 0.22; AL.SALT.forEach((x, t) => q.own[pop][t].forEach((e, i) => dot(ctx, F.x(x + off[pop] + 0.0012 * ((i * 17) % 50 - 25)), yc(now[t] + e), 2.2, col[pop]))); ctx.globalAlpha = 1;
-    const m = q.own[pop].map((a, t) => [F.x(AL.SALT[t] + off[pop]), yc(now[t] + median(a))]);
-    polyline(ctx, m, col[pop], 2.2); m.forEach(([x, y]) => dot(ctx, x, y, 5.5, col[pop], "#fff", 1.2));
+    AL.SALT.forEach((x, t) => spindle(ctx, F.x(x + off[pop]), yc, density(q.own[pop][t].map(e => now[t] + e)), 290, col[pop], now[t] + median(q.own[pop][t])));
   }
   if (q) cardText(ctx, "week " + Math.round(4 * q.shown) + " of 4", F.x0 + F.w - 4, F.y0 + 8, { size: 13, bold: true, align: "right" });
   cardText(ctx, "coastal", F.x0 + F.w + 16, F.y0 + 14, { size: 12.5, col: ORANGE, bold: true }); cardText(ctx, "inland", F.x0 + F.w + 16, F.y0 + 32, { size: 12.5, col: INK, bold: true });
-  cardText(ctx, "large dots: medians", F.x0 + F.w + 16, F.y0 + 56, { size: 11, col: MUTED }); cardText(ctx, "dashes: the alleles' rule", F.x0 + F.w + 16, F.y0 + 72, { size: 11, col: MUTED });
+  cardText(ctx, "width: how many babies", F.x0 + F.w + 16, F.y0 + 56, { size: 11, col: MUTED }); cardText(ctx, "white bar: median", F.x0 + F.w + 16, F.y0 + 72, { size: 11, col: MUTED }); cardText(ctx, "dashes: the alleles' rule", F.x0 + F.w + 16, F.y0 + 88, { size: 11, col: MUTED });
   if (!q) cardText(ctx, "press Go", F.x(0.5), F.y(50), { size: 13, col: MUTED, align: "center" });
   ctx.restore();
   $("A_read").innerHTML = q && q.shown >= 1 ? lab("median vein size, coastal: ") + q.med.coast.map((v, i) => ["fresh", "brackish", "salty"][i] + " " + v.toFixed(1)).join(", ") + " µm<br>" +

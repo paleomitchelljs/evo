@@ -286,3 +286,6 @@ dashed where the allele gives no response: the plasticity. Go plays the babies' 
 The diagram's CSS moves from 27a into review.css (second caller).
 
 Done. Checks pass (27a and 27c bars, structure, layout); not looked at in a browser.
+
+JM, next: "The target panel for 27c alligator is weird--instead of dots, I'd prefer spindle plots for the targets & the simulation results." Done: a
+spindle a population a tank (width: how common each size is among its 50 babies; white bar, the median), on the plot and in the four target pictures.
